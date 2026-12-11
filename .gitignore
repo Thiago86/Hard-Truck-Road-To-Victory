@@ -1,0 +1,19 @@
+# dados e binarios do jogo (propriedade dos detentores dos direitos; nao versionar)
+*.iso
+*.exe
+Game/
+orig.asm
+orig.exe
+htruck.ico
+truck.ini
+# gerados na maquina de quem compila
+out/
+obj32/
+build/
+__pycache__/
+lift_log.txt
+objdump_err.txt
+recomp_log.txt
+recomp_stdout.txt
+recomp_opcoes.ini
+*.zip
