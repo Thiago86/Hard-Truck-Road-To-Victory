@@ -629,7 +629,7 @@ static int g_hk[4]; static unsigned g_hk_n; static int g_hk_prev[4];
 static void hk_poll(void) { static const int K[4] = {0x74, 0x75, 0x76, 0x77}; for (int i = 0; i < 4; i++) { int d = (GetAsyncKeyState(K[i]) & 0x8000) != 0; if (d && !g_hk_prev[i]) { g_hk[i] = !g_hk[i]; fprintf(stderr, "[tecla] F%d %s\n", 5 + i, g_hk[i] ? "LIGADA" : "desligada"); } g_hk_prev[i] = d; } }
 /* ------------------------------------------------------------ opcoes do jogador (menu F5) */
 volatile int g_opt_filter, g_opt_aa, g_opt_disp, g_opt_dx, g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_mcam, g_opt_mc_ih, g_opt_mc_iv, g_opt_mc_sw;
-volatile int g_overlay, g_panel_vis, g_have3d;   /* menus F1-F4/ESC abertos (estimado), painel F5 visivel, dispositivo 3D criado */                 /* filtro 0..5, aa 0..1, tela 0..3 */
+volatile int g_overlay, g_panel_vis, g_have3d; volatile unsigned g_frame_draws;   /* menus F1-F4/ESC abertos (estimado), painel F5 visivel, dispositivo 3D criado */                 /* filtro 0..5, aa 0..1, tela 0..3 */
 volatile int g_map_on; int g_map_dl, g_map_dt, g_map_dw, g_map_dh, g_map_ox, g_map_oy, g_map_gw, g_map_gh, g_map_wl, g_map_wt;
 static HWND g_gamewnd; static uint32_t g_primary; static int g_game_full = 1;
 static char g_opt_path[MAX_PATH];
@@ -710,9 +710,9 @@ static DWORD WINAPI opt_thread(LPVOID unused) {
     int prev = 0;
     for (;;) {
         MSG msg; while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageA(&msg); }
-        { static int pk[5]; static const int K[5] = {VK_F1, VK_F2, VK_F3, VK_F4, VK_ESCAPE}; static int last3d;
+        { static int pk[4]; static const int K[4] = {VK_F1, VK_F2, VK_F3, VK_ESCAPE}; static int last3d;
           int fg = g_gamewnd && GetForegroundWindow() == g_gamewnd;
-          for (int i = 0; i < 5; i++) { int dn = (GetAsyncKeyState(K[i]) & 0x8000) != 0; if (dn && !pk[i] && fg) { g_overlay = !g_overlay; fprintf(stderr, "[efeitos] menu aberto (estimado pela tecla): %d\n", g_overlay); } pk[i] = dn; }
+          for (int i = 0; i < 4; i++) { int dn = (GetAsyncKeyState(K[i]) & 0x8000) != 0; if (dn && !pk[i] && fg) { g_overlay = !g_overlay; fprintf(stderr, "[efeitos] menu aberto (estimado pela tecla): %d\n", g_overlay); } pk[i] = dn; }
           if (g_have3d != last3d) { last3d = g_have3d; g_overlay = 0; } }
         int d = (GetAsyncKeyState(VK_F5) & 0x8000) != 0;
         if (d && !prev) { if (IsWindowVisible(g_mw)) { ShowWindow(g_mw, SW_HIDE); g_panel_vis = 0; } else { { RECT r; int cx = GetSystemMetrics(SM_CXSCREEN) / 2, cy = GetSystemMetrics(SM_CYSCREEN) / 2; if (g_gamewnd && IsWindow(g_gamewnd) && GetWindowRect(g_gamewnd, &r) && r.right - r.left > 100) { HMONITOR mo = MonitorFromWindow(g_gamewnd, MONITOR_DEFAULTTONEAREST); MONITORINFO mi; memset(&mi, 0, sizeof mi); mi.cbSize = sizeof mi; if (GetMonitorInfoA(mo, &mi)) { cx = (mi.rcMonitor.left + mi.rcMonitor.right) / 2; cy = (mi.rcMonitor.top + mi.rcMonitor.bottom) / 2; } } SetWindowPos(g_mw, HWND_TOPMOST, cx - W / 2, cy - H / 2, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE); ShowWindow(g_mw, SW_SHOWNOACTIVATE); g_panel_vis = 1; } } }
@@ -726,6 +726,7 @@ static void opt_init(void) {
     if (g_opt_disp) { BOOL ok = WritePrivateProfileStringA("ENV", "ddraw", "on", ".\\truck.ini"); fprintf(stderr, "[opcoes] modo janela do jogo: ddraw=on (gravou=%d)\n", (int)ok); }   /* telas escaladas usam o modo janela do proprio jogo */
     fprintf(stderr, "[opcoes] tela=%d filtro=%d aa=%d (arquivo %s)\n", g_opt_disp, g_opt_filter, g_opt_aa, g_opt_path);
     CreateThread(NULL, 0, opt_thread, NULL, 0, NULL);
+    { extern void mc_start(void); mc_start(); }
 }
 /* aplica filtro/AA no dispositivo Direct3D quando a escolha muda (chamado a cada SetTexture do estagio 0) */
 static uint32_t g_ap_dev, g_ap_aniso = 1, g_ap_aa, g_ap_filt;
@@ -843,7 +844,8 @@ static void dx_present(int sync) {
             }
         }
       } }
-    int fok = dx11_frame(g_dx_buf, (int)w, (int)h, g_opt_dxmode, (g_dx_3d && !g_overlay) ? (g_opt_fx | (g_opt_dxaa << 8)) : 0, sync, &rx, &ry, &rw, &rh);
+    static int scene; if (sync) { unsigned n = g_frame_draws; g_frame_draws = 0; int s = g_dx_3d && n >= 40; if (s != scene) { scene = s; fprintf(stderr, "[efeitos] quadro %s (desenhos 3D no quadro: %u)\n", s ? "de jogo: filtros ligados" : "de menu: filtros desligados", n); } }
+    int fok = dx11_frame(g_dx_buf, (int)w, (int)h, scene ? g_opt_dxmode : 0, (scene && !g_overlay) ? (g_opt_fx | (g_opt_dxaa << 8)) : 0, sync, &rx, &ry, &rw, &rh);
     if (dlog) fprintf(stderr, "[dx11] diag dx11_frame=%d\n", fok);
     if (fok) {
         RECT wr; if (g_gamewnd && GetWindowRect(g_gamewnd, &wr)) { g_map_wl = wr.left; g_map_wt = wr.top; g_map_dl = wr.left + rx; g_map_dt = wr.top + ry; g_map_dw = rw; g_map_dh = rh; g_map_ox = 0; g_map_oy = 0; g_map_gw = (int)w; g_map_gh = (int)h; g_map_on = 1; }
@@ -948,32 +950,39 @@ static uint32_t dx_post(const FnC *fc, const uint32_t *args, uint32_t r) {
     if (fc->idx == 5 && !g_dx_3d && g_dx_surf && args[0] == g_dx_surf && r == 0) dx_present(0);       /* Blt para a "tela" (so nos menus) */
     return r;
 }
-/* camera pelo mouse (experimental): o movimento do mouse vira as teclas Home/End/Del/PgDn que o jogo consulta com GetKeyState */
-uint32_t mc_key(int vk, short real) {
-    static unsigned long long ex[4], lastpoll; static int armed; static const int KK[4] = {0x24, 0x23, 0x2E, 0x22};   /* Home End Del PgDn */
-    int mode = g_opt_mcam;
-    if (!mode) { armed = 0; return (uint32_t)(int)real; }
-    unsigned long long now = GetTickCount64();
-    if (now - lastpoll >= 8) {
-        lastpoll = now; HWND hw = g_gamewnd;
-        int act = hw && IsWindow(hw) && GetForegroundWindow() == hw && !g_panel_vis && !g_overlay && (g_have3d || g_dx_3d);
+/* camera pelo mouse (experimental): o movimento do mouse vira toques proporcionais nas teclas de camera do jogo (Del/PgDn = horizontal, Home/End = vertical) enviados como teclas de verdade */
+uint32_t mc_key(int vk, short real) { (void)vk; return (uint32_t)(int)real; }
+static void mc_send(int vk, int sc, int down) { INPUT in; memset(&in, 0, sizeof in); in.type = INPUT_KEYBOARD; in.ki.wVk = (WORD)vk; in.ki.wScan = (WORD)sc; in.ki.dwFlags = KEYEVENTF_EXTENDEDKEY | (down ? 0 : KEYEVENTF_KEYUP); SendInput(1, &in, sizeof in); }
+static DWORD WINAPI mc_thread(LPVOID unused) {
+    (void)unused;
+    static const int VKS[4] = {0x2E, 0x22, 0x24, 0x23}; static const int SCS[4] = {0x53, 0x51, 0x47, 0x4F};   /* Del PgDn Home End */
+    int down[4] = {0, 0, 0, 0}, armed = 0, nlog = 0; double acc[2] = {0, 0};
+    for (;;) {
+        Sleep(8);
+        int mode = g_opt_mcam; HWND hw = g_gamewnd;
+        int act = mode && hw && IsWindow(hw) && GetForegroundWindow() == hw && !g_panel_vis && !g_overlay && (g_have3d || g_dx_3d);
         if (act && mode == 1) act = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+        int want[4] = {0, 0, 0, 0};
         if (act) {
             RECT cr; POINT c, p; GetClientRect(hw, &cr); c.x = (cr.left + cr.right) / 2; c.y = (cr.top + cr.bottom) / 2; ClientToScreen(hw, &c); GetCursorPos(&p);
-            if (!armed) { armed = 1; SetCursorPos(c.x, c.y); }
+            if (!armed) { armed = 1; SetCursorPos(c.x, c.y); acc[0] = acc[1] = 0; }
             else {
                 int dx = p.x - c.x, dy = p.y - c.y; if (dx || dy) SetCursorPos(c.x, c.y);
-                const int th = 2; int k;
-                /* pares de teclas: horizontal = Home(esq)/End(dir); vertical = Del(cima)/PgDn(baixo); "trocar eixos" inverte os pares */
-                int h0 = g_opt_mc_sw ? 2 : 0, v0 = g_opt_mc_sw ? 0 : 2;
-                if (dx > th) { k = h0 + (g_opt_mc_ih ? 0 : 1); ex[k] = now + 70; } else if (dx < -th) { k = h0 + (g_opt_mc_ih ? 1 : 0); ex[k] = now + 70; }
-                if (dy > th) { k = v0 + (g_opt_mc_iv ? 0 : 1); ex[k] = now + 70; } else if (dy < -th) { k = v0 + (g_opt_mc_iv ? 1 : 0); ex[k] = now + 70; }
+                if (g_opt_mc_ih) dx = -dx; if (g_opt_mc_iv) dy = -dy;
+                int h0 = g_opt_mc_sw ? 2 : 0, v0 = g_opt_mc_sw ? 0 : 2;     /* horizontal: Del(esq) PgDn(dir); vertical: Home(cima) End(baixo); trocar eixos inverte os pares */
+                const double T = 4.0;                                      /* pixels por toque de 8 ms: movimento lento = toques espacados, rapido = tecla quase sempre pressionada */
+                acc[0] += dx; acc[1] += dy;
+                for (int ax = 0; ax < 2; ax++) {
+                    int base = ax == 0 ? h0 : v0;
+                    if (acc[ax] >= T) { want[base + 1] = 1; acc[ax] -= T; } else if (acc[ax] <= -T) { want[base] = 1; acc[ax] += T; } else acc[ax] *= 0.6;
+                    if (acc[ax] > 6 * T) acc[ax] = 6 * T; if (acc[ax] < -6 * T) acc[ax] = -6 * T;
+                }
             }
         } else armed = 0;
+        for (int i = 0; i < 4; i++) if (want[i] != down[i]) { mc_send(VKS[i], SCS[i], want[i]); down[i] = want[i]; if (nlog < 6 && want[i]) { nlog++; fprintf(stderr, "[camera] tecla enviada: %s\n", i == 0 ? "Del" : i == 1 ? "PgDn" : i == 2 ? "Home" : "End"); } }
     }
-    for (int i = 0; i < 4; i++) if (vk == KK[i] && now < ex[i]) return (uint32_t)(int)(short)(real | (short)0x8000);
-    return (uint32_t)(int)real;
 }
+void mc_start(void) { CreateThread(NULL, 0, mc_thread, NULL, 0, NULL); }
 /* ------------------------------------------------------------ mapa de uso do DirectDraw/Direct3D (para o futuro renderizador DX11) */
 typedef struct { uint32_t d1; uint16_t d2, d3; uint8_t d4[8]; const char *nm; } GuidN;
 static const GuidN k_guids[] = {
@@ -1130,6 +1139,7 @@ static void host_generic(uint32_t fn, const char *nm) {
     }
     if (fc && !fc->d3d && fc->idx == 5 && args[0] > 0x10000) cs_add(((args[4] & ~0x1000000u) == 0x8000) ? 0 : 1, M32(esp.u32), rt_hist[(rt_hi - 1) & 63]);
     if (fc && !fc->d3d && fc->idx == 5) opt_blt_fix(args);
+    if (fc && fc->d3d && (fc->idx == 28 || fc->idx == 32)) g_frame_draws++;
     int is_sw = !g_nosw && fc && !fc->d3d && fc->idx == 5 && (args[4] & ~0x1000000u) == 0x8000 && args[0] > 0x10000 && args[2] > 0x10000;
     if (!is_sw) { sw_flush(); sw_drop(args[0]); sw_drop(args[1]); sw_drop(args[2]); }   /* qualquer outra chamada: destrava e invalida cache */
     if (dx_done) { /* tratado pela camada DX11 */ }
@@ -1342,7 +1352,7 @@ int main(int argc, char **argv) {
     if (!getenv("HT_CHILD")) return parent_launch(argc, argv);
 #endif
 #if defined(_WIN32) && defined(__i386__)
-    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v51 iniciado\n"); fflush(stderr);
+    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v52 iniciado\n"); fflush(stderr);
 #endif
 #if defined(_WIN32) && defined(__i386__)
     opt_init();

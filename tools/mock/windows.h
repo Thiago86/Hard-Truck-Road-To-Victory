@@ -1,3 +1,4 @@
+typedef unsigned long ULONG_PTR;
 /* mock minimo de windows.h, so para checar a sintaxe do winshim.c no Linux */
 #ifndef MOCK_WINDOWS_H
 #define MOCK_WINDOWS_H
@@ -216,3 +217,8 @@ BOOL GetFileAttributesExA(const char*, int, void*);
 #define VK_F3 0x72
 #define VK_F4 0x73
 #define VK_ESCAPE 0x1B
+typedef struct { DWORD type; struct { WORD wVk, wScan; DWORD dwFlags, time; ULONG_PTR dwExtraInfo; } ki; } INPUT;
+#define INPUT_KEYBOARD 1
+#define KEYEVENTF_EXTENDEDKEY 1
+#define KEYEVENTF_KEYUP 2
+UINT SendInput(UINT, INPUT*, int);

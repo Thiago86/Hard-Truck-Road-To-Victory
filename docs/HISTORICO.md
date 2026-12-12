@@ -137,3 +137,7 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 ## v51
 - DX11: efeitos (CRT, scanlines, FXAA) so no jogo; desligados nos menus e (estimado pelas teclas F1-F4/ESC) nos menus da corrida.
 - Camera pelo mouse (experimental, F5): o movimento do mouse vira as teclas Home/End/Del/PgDn que o jogo usa para a camera de perseguicao. Modos: desligada / com botao direito / sempre. Opcoes para inverter eixos.
+
+## v52
+- F4 nao conta mais como menu (so F1, F2, F3 e ESC desligam os filtros). Os filtros e a escala so valem em quadros com a cena 3D da corrida (>= 40 desenhos 3D por quadro); menus ficam sem efeitos.
+- Camera pelo mouse refeita: envia as teclas Del/PgDn (horizontal) e Home/End (vertical) de verdade (SendInput), com velocidade proporcional ao movimento do mouse.
