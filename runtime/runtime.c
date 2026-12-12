@@ -783,6 +783,7 @@ static void opt_blt_fix(uint32_t *args) {
 /* ------------------------------------------------------------ DirectX 11 (etapa 1): o jogo desenha numa superficie comum e cada quadro vai para uma janela DX11 */
 #include "dx11.h"
 static const char *if_of(uint32_t obj);
+static void dx_resst(const char *s) { WritePrivateProfileStringA("OPCOES", "dxres_estado", s, g_opt_path); }
 static int g_dx_prim_pending, g_dx_3d, g_isc = 10; static uint32_t g_dx_zb;
 static int g_dx_on, g_dx_w = 640, g_dx_h = 480, g_dx_bpp = 8; static uint32_t g_dx_surf, g_dx_pal[256]; static unsigned *g_dx_buf; static size_t g_dx_cap; static unsigned long long g_dx_last; static unsigned g_dx_nfr;
 static void dx_pal_set(uint32_t start, uint32_t count, uint32_t src) {
@@ -895,7 +896,6 @@ static int is_dd(uint32_t o) { const char *n = if_of(o); return !strcmp(n, "IDir
 /* ---- resolucao interna do 3D: a superficie do jogo, o buffer de profundidade, a viewport e os desenhos 2D sao ampliados por g_isc/10 ---- */
 static const int RES_TAB[6] = {10, 20, 30, 36, 50, 72};
 #define SCL(v) ((uint32_t)(((uint64_t)(uint32_t)(v) * (uint32_t)g_isc + 5) / 10))
-static void dx_resst(const char *s) { WritePrivateProfileStringA("OPCOES", "dxres_estado", s, g_opt_path); }
 static void dx_pre_d3d(const FnC *fc, uint32_t *args) {
     if (g_isc <= 10 || !g_dx_3d || !g_dx_on) return;
     if (strncmp(if_of(args[0]), "IDirect3DViewport", 17)) return;
