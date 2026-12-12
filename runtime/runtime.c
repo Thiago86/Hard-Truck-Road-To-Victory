@@ -628,7 +628,7 @@ static void cap_flip(void) {
 static int g_hk[4]; static unsigned g_hk_n; static int g_hk_prev[4];
 static void hk_poll(void) { static const int K[4] = {0x74, 0x75, 0x76, 0x77}; for (int i = 0; i < 4; i++) { int d = (GetAsyncKeyState(K[i]) & 0x8000) != 0; if (d && !g_hk_prev[i]) { g_hk[i] = !g_hk[i]; fprintf(stderr, "[tecla] F%d %s\n", 5 + i, g_hk[i] ? "LIGADA" : "desligada"); } g_hk_prev[i] = d; } }
 /* ------------------------------------------------------------ opcoes do jogador (menu F5) */
-volatile int g_opt_filter, g_opt_aa, g_opt_disp, g_opt_dx, g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_mcam, g_opt_mc_ih, g_opt_mc_iv, g_opt_mc_sw;
+volatile int g_opt_filter, g_opt_aa, g_opt_disp, g_opt_dx, g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_mcam, g_opt_mc_ih, g_opt_mc_iv, g_opt_mc_sw, g_opt_dxsh, g_opt_dxsc;
 volatile int g_overlay, g_panel_vis, g_have3d; volatile unsigned g_frame_draws;   /* menus F1-F4/ESC abertos (estimado), painel F5 visivel, dispositivo 3D criado */                 /* filtro 0..5, aa 0..1, tela 0..3 */
 volatile int g_map_on; int g_map_dl, g_map_dt, g_map_dw, g_map_dh, g_map_ox, g_map_oy, g_map_gw, g_map_gh, g_map_wl, g_map_wt;
 static HWND g_gamewnd; static uint32_t g_primary; static int g_game_full = 1;
@@ -639,9 +639,9 @@ static void opt_load(void) {
     g_opt_filter = (int)GetPrivateProfileIntA("OPCOES", "filtro", 0, g_opt_path); g_opt_aa = (int)GetPrivateProfileIntA("OPCOES", "aa", 0, g_opt_path);
     g_opt_disp = (int)GetPrivateProfileIntA("OPCOES", "tela", 0, g_opt_path);
     if (g_opt_filter < 0 || g_opt_filter > 5) g_opt_filter = 0; if (g_opt_aa < 0 || g_opt_aa > 1) g_opt_aa = 0; g_opt_disp = 0;
-    g_opt_dx = (int)GetPrivateProfileIntA("OPCOES", "dx11", 0, g_opt_path); g_opt_dxmode = (int)GetPrivateProfileIntA("OPCOES", "dxtela", 0, g_opt_path); g_opt_fx = (int)GetPrivateProfileIntA("OPCOES", "dxefeito", 0, g_opt_path); g_opt_dxaa = (int)GetPrivateProfileIntA("OPCOES", "dxaa", 0, g_opt_path);
+    g_opt_dx = (int)GetPrivateProfileIntA("OPCOES", "dx11", 0, g_opt_path); g_opt_dxmode = (int)GetPrivateProfileIntA("OPCOES", "dxtela", 0, g_opt_path); g_opt_fx = (int)GetPrivateProfileIntA("OPCOES", "dxefeito", 0, g_opt_path); g_opt_dxaa = (int)GetPrivateProfileIntA("OPCOES", "dxaa", 0, g_opt_path); g_opt_dxsh = (int)GetPrivateProfileIntA("OPCOES", "dxnitidez", 0, g_opt_path); g_opt_dxsc = (int)GetPrivateProfileIntA("OPCOES", "dxescala", 0, g_opt_path);
     g_opt_mcam = (int)GetPrivateProfileIntA("OPCOES", "mcam", 0, g_opt_path); g_opt_mc_ih = (int)GetPrivateProfileIntA("OPCOES", "mcam_ih", 0, g_opt_path) != 0; g_opt_mc_iv = (int)GetPrivateProfileIntA("OPCOES", "mcam_iv", 0, g_opt_path) != 0; g_opt_mc_sw = (int)GetPrivateProfileIntA("OPCOES", "mcam_sw", 0, g_opt_path) != 0; if (g_opt_mcam < 0 || g_opt_mcam > 2) g_opt_mcam = 0;
-    if (g_opt_dxmode < 0 || g_opt_dxmode > 2) g_opt_dxmode = 0; if (g_opt_fx < 0 || g_opt_fx > 5) g_opt_fx = 0; if (g_opt_dxaa < 0 || g_opt_dxaa > 1) g_opt_dxaa = 0;
+    if (g_opt_dxmode < 0 || g_opt_dxmode > 2) g_opt_dxmode = 0; if (g_opt_fx < 0 || g_opt_fx > 5) g_opt_fx = 0; if (g_opt_dxaa < 0 || g_opt_dxaa > 3) g_opt_dxaa = 0; if (g_opt_dxsh < 0 || g_opt_dxsh > 2) g_opt_dxsh = 0; if (g_opt_dxsc < 0 || g_opt_dxsc > 2) g_opt_dxsc = 0;
     if (g_opt_dx) { char st[32]; GetPrivateProfileStringA("OPCOES", "dx11_estado", "", st, sizeof st, g_opt_path);
         if (!strcmp(st, "iniciando")) { g_opt_dx = 0; WritePrivateProfileStringA("OPCOES", "dx11", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "dx11_estado", "falhou", g_opt_path); fprintf(stderr, "[dx11] a ultima vez com DirectX 11 nao terminou normalmente: desligado de novo (ligue no menu F5 para tentar)\n"); }
  }
@@ -654,22 +654,24 @@ static void opt_save(void) {
     snprintf(b, sizeof b, "%d", g_opt_disp); WritePrivateProfileStringA("OPCOES", "tela", b, g_opt_path);
     snprintf(b, sizeof b, "%d", g_opt_dx); WritePrivateProfileStringA("OPCOES", "dx11", b, g_opt_path);
     snprintf(b, sizeof b, "%d", g_opt_dxmode); WritePrivateProfileStringA("OPCOES", "dxtela", b, g_opt_path);
-    snprintf(b, sizeof b, "%d", g_opt_fx); WritePrivateProfileStringA("OPCOES", "dxefeito", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_dxaa); WritePrivateProfileStringA("OPCOES", "dxaa", b, g_opt_path);
+    snprintf(b, sizeof b, "%d", g_opt_fx); WritePrivateProfileStringA("OPCOES", "dxefeito", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_dxaa); WritePrivateProfileStringA("OPCOES", "dxaa", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_dxsh); WritePrivateProfileStringA("OPCOES", "dxnitidez", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_dxsc); WritePrivateProfileStringA("OPCOES", "dxescala", b, g_opt_path);
     snprintf(b, sizeof b, "%d", g_opt_mcam); WritePrivateProfileStringA("OPCOES", "mcam", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_ih); WritePrivateProfileStringA("OPCOES", "mcam_ih", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_iv); WritePrivateProfileStringA("OPCOES", "mcam_iv", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_sw); WritePrivateProfileStringA("OPCOES", "mcam_sw", b, g_opt_path);
 }
-static HWND g_mw, g_cb[6], g_chk, g_ck2[3];
+static HWND g_mw, g_cb[8], g_chk, g_ck2[3];
 static const char *const L_TELA2[] = {"Proporcao original 4:3 (barras pretas)", "Esticada na tela toda", "Pixel perfeito (multiplo inteiro)"};
 static const char *const L_FX[] = {"Nenhum", "Scanlines (linhas de varredura)", "CRT com curvatura de monitor", "CRT com curvatura + scanlines", "CRT plano (sem curvatura)", "CRT plano + scanlines"};
 static const char *const L_MCAM[] = {"Desligada", "Com o botao direito do mouse pressionado", "Sempre durante a corrida"};
-static const char *const L_DXAA[] = {"Desligada", "FXAA (suaviza o serrilhado da imagem)"};
+static const char *const L_DXAA[] = {"Desligada", "FXAA leve", "FXAA normal", "FXAA forte"};
+static const char *const L_DXSH[] = {"Nenhuma", "Leve", "Forte"};
+static const char *const L_DXSC[] = {"Linear (padrao)", "Bicubica nitida", "Bicubica equilibrada (Mitchell)"};
 static const char *const L_FILTRO[] = {"Original do jogo", "Linear (suave)", "Anisotropico 2x", "Anisotropico 4x", "Anisotropico 8x", "Anisotropico 16x"};
 static const char *const L_AA[] = {"Desligado", "Suavizar bordas (se o driver aceitar)"};
 static LRESULT CALLBACK opt_wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_COMMAND) {
         int id = LOWORD(w), ev = HIWORD(w);
-        if (ev == CBN_SELCHANGE && id >= 101 && id <= 106) {
+        if (ev == CBN_SELCHANGE && id >= 101 && id <= 108) {
             int sel = (int)SendMessageA(g_cb[id - 101], CB_GETCURSEL, 0, 0);
-            if (sel >= 0) { if (id == 101) g_opt_dxmode = sel; else if (id == 102) g_opt_fx = sel; else if (id == 103) g_opt_dxaa = sel; else if (id == 104) g_opt_filter = sel; else if (id == 105) g_opt_aa = sel; else if (id == 106) g_opt_mcam = sel; opt_save(); fprintf(stderr, "[opcoes] mudou: dxtela=%d efeito=%d dxaa=%d filtro=%d aa=%d\n", g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_filter, g_opt_aa); }
+            if (sel >= 0) { if (id == 101) g_opt_dxmode = sel; else if (id == 102) g_opt_fx = sel; else if (id == 103) g_opt_dxaa = sel; else if (id == 104) g_opt_filter = sel; else if (id == 105) g_opt_aa = sel; else if (id == 106) g_opt_mcam = sel; else if (id == 107) g_opt_dxsh = sel; else if (id == 108) g_opt_dxsc = sel; opt_save(); fprintf(stderr, "[opcoes] mudou: dxtela=%d efeito=%d dxaa=%d nitidez=%d escala=%d filtro=%d aa=%d\n", g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_dxsh, g_opt_dxsc, g_opt_filter, g_opt_aa); }
         } else if (id == 110) { g_opt_dx = (int)SendMessageA(g_chk, BM_GETCHECK, 0, 0) == BST_CHECKED; opt_save(); WritePrivateProfileStringA("OPCOES", "dx11_estado", "", g_opt_path); fprintf(stderr, "[opcoes] DirectX 11 %s (vale ao abrir o jogo de novo)\n", g_opt_dx ? "ligado" : "desligado"); }
         else if (id >= 111 && id <= 113) { int v = (int)SendMessageA(g_ck2[id - 111], BM_GETCHECK, 0, 0) == BST_CHECKED; if (id == 111) g_opt_mc_ih = v; else if (id == 112) g_opt_mc_iv = v; else g_opt_mc_sw = v; opt_save(); fprintf(stderr, "[opcoes] camera mouse: inverter_h=%d inverter_v=%d trocar_eixos=%d\n", g_opt_mc_ih, g_opt_mc_iv, g_opt_mc_sw); }
         else if (id == 120) { ShowWindow(h, SW_HIDE); g_panel_vis = 0; }
@@ -680,8 +682,9 @@ static LRESULT CALLBACK opt_wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
     return DefWindowProcA(h, m, w, l);
 }
 static void opt_mk_combo(int k, const char *titulo, const char *const *itens, int n, int sel, int y, HFONT f) {
-    HWND s = CreateWindowExA(0, "STATIC", titulo, WS_CHILD | WS_VISIBLE, 14, y, 420, 18, g_mw, NULL, NULL, NULL); SendMessageA(s, WM_SETFONT, (WPARAM)f, TRUE);
-    g_cb[k] = CreateWindowExA(0, "COMBOBOX", "", WS_CHILD | WS_VISIBLE | WS_VSCROLL | CBS_DROPDOWNLIST, 14, y + 20, 420, 200, g_mw, (HMENU)(intptr_t)(101 + k), NULL, NULL);
+    int x = (k == 3 || k == 4 || k == 5) ? 474 : 14;   /* coluna da direita: filtros do jogo e camera */
+    HWND s = CreateWindowExA(0, "STATIC", titulo, WS_CHILD | WS_VISIBLE, x, y, 420, 18, g_mw, NULL, NULL, NULL); SendMessageA(s, WM_SETFONT, (WPARAM)f, TRUE);
+    g_cb[k] = CreateWindowExA(0, "COMBOBOX", "", WS_CHILD | WS_VISIBLE | WS_VSCROLL | CBS_DROPDOWNLIST, x, y + 20, 420, 200, g_mw, (HMENU)(intptr_t)(101 + k), NULL, NULL);
     SendMessageA(g_cb[k], WM_SETFONT, (WPARAM)f, TRUE);
     for (int i = 0; i < n; i++) SendMessageA(g_cb[k], CB_ADDSTRING, 0, (LPARAM)itens[i]);
     SendMessageA(g_cb[k], CB_SETCURSEL, (WPARAM)sel, 0);
@@ -691,22 +694,24 @@ static DWORD WINAPI opt_thread(LPVOID unused) {
     HFONT f = (HFONT)GetStockObject(DEFAULT_GUI_FONT);
     WNDCLASSA wc; memset(&wc, 0, sizeof wc); wc.lpfnWndProc = opt_wndproc; wc.hInstance = GetModuleHandleA(NULL); wc.hCursor = LoadCursorA(NULL, IDC_ARROW);
     wc.hbrBackground = (HBRUSH)(intptr_t)(COLOR_BTNFACE + 1); wc.lpszClassName = "HTruckOpcoes"; RegisterClassA(&wc);
-    int W = 462, H = 580, sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
+    int W = 920, H = 410, sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
     g_mw = CreateWindowExA(WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, "HTruckOpcoes", "Opcoes (F5 abre/fecha)", WS_POPUP | WS_CAPTION, (sw - W) / 2, (sh - H) / 2, W, H, NULL, NULL, wc.hInstance, NULL);
     if (!g_mw) return 0;
     g_chk = CreateWindowExA(0, "BUTTON", "Usar DirectX 11 (vale ao abrir o jogo de novo)", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 14, 8, 420, 22, g_mw, (HMENU)(intptr_t)110, NULL, NULL); SendMessageA(g_chk, WM_SETFONT, (WPARAM)f, TRUE);
     SendMessageA(g_chk, BM_SETCHECK, g_opt_dx ? BST_CHECKED : BST_UNCHECKED, 0);
     opt_mk_combo(0, "Tela (so com DirectX 11):", L_TELA2, 3, g_opt_dxmode, 40, f);
     opt_mk_combo(1, "Efeito de tela (so com DirectX 11):", L_FX, 6, g_opt_fx, 100, f);
-    opt_mk_combo(2, "Suavizacao da imagem (so com DirectX 11):", L_DXAA, 2, g_opt_dxaa, 160, f);
-    opt_mk_combo(3, "Filtro de texturas 3D (anisotropico):", L_FILTRO, 6, g_opt_filter, 220, f);
-    opt_mk_combo(4, "Antisserrilhamento do 3D (se o driver aceitar):", L_AA, 2, g_opt_aa, 280, f);
-    opt_mk_combo(5, "Camera pelo mouse - vista de terceira pessoa (experimental):", L_MCAM, 3, g_opt_mcam, 340, f);
-    { static const char *const T[3] = {"Inverter esquerda/direita", "Inverter cima/baixo", "Trocar os eixos (se mexer na direcao errada)"}; const int V[3] = {0, 0, 0};
-      for (int k = 0; k < 3; k++) { g_ck2[k] = CreateWindowExA(0, "BUTTON", T[k], WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 14, 398 + 22 * k, 420, 20, g_mw, (HMENU)(intptr_t)(111 + k), NULL, NULL); SendMessageA(g_ck2[k], WM_SETFONT, (WPARAM)f, TRUE); (void)V; }
+    opt_mk_combo(2, "Suavizacao da imagem - FXAA (so com DirectX 11):", L_DXAA, 4, g_opt_dxaa, 160, f);
+    opt_mk_combo(3, "Filtro de texturas 3D (anisotropico):", L_FILTRO, 6, g_opt_filter, 40, f);
+    opt_mk_combo(4, "Antisserrilhamento do 3D (se o driver aceitar):", L_AA, 2, g_opt_aa, 100, f);
+    opt_mk_combo(5, "Camera pelo mouse - 3a pessoa (experimental):", L_MCAM, 3, g_opt_mcam, 160, f);
+    opt_mk_combo(6, "Nitidez (so com DirectX 11):", L_DXSH, 3, g_opt_dxsh, 220, f);
+    opt_mk_combo(7, "Escala da imagem (so com DirectX 11):", L_DXSC, 3, g_opt_dxsc, 280, f);
+    { static const char *const T[3] = {"Camera: inverter esquerda/direita", "Camera: inverter cima/baixo", "Camera: trocar os eixos (se mexer na direcao errada)"};
+      for (int k = 0; k < 3; k++) { g_ck2[k] = CreateWindowExA(0, "BUTTON", T[k], WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 474, 222 + 22 * k, 420, 20, g_mw, (HMENU)(intptr_t)(111 + k), NULL, NULL); SendMessageA(g_ck2[k], WM_SETFONT, (WPARAM)f, TRUE); }
       SendMessageA(g_ck2[0], BM_SETCHECK, g_opt_mc_ih ? BST_CHECKED : BST_UNCHECKED, 0); SendMessageA(g_ck2[1], BM_SETCHECK, g_opt_mc_iv ? BST_CHECKED : BST_UNCHECKED, 0); SendMessageA(g_ck2[2], BM_SETCHECK, g_opt_mc_sw ? BST_CHECKED : BST_UNCHECKED, 0); }
-    HWND b = CreateWindowExA(0, "BUTTON", "Fechar", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 340, 476, 94, 28, g_mw, (HMENU)(intptr_t)120, NULL, NULL); SendMessageA(b, WM_SETFONT, (WPARAM)f, TRUE);
-    HWND n = CreateWindowExA(0, "STATIC", "As escolhas ficam salvas em recomp_opcoes.ini. Se o DirectX 11 der problema, desmarque a caixa e abra o jogo de novo.", WS_CHILD | WS_VISIBLE, 14, 480, 320, 60, g_mw, NULL, NULL, NULL); SendMessageA(n, WM_SETFONT, (WPARAM)f, TRUE);
+    HWND b = CreateWindowExA(0, "BUTTON", "Fechar", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 800, 336, 94, 28, g_mw, (HMENU)(intptr_t)120, NULL, NULL); SendMessageA(b, WM_SETFONT, (WPARAM)f, TRUE);
+    HWND n = CreateWindowExA(0, "STATIC", "As escolhas ficam salvas em recomp_opcoes.ini. Se o DirectX 11 der problema, desmarque a caixa e abra o jogo de novo.", WS_CHILD | WS_VISIBLE, 14, 340, 770, 40, g_mw, NULL, NULL, NULL); SendMessageA(n, WM_SETFONT, (WPARAM)f, TRUE);
     int prev = 0;
     for (;;) {
         MSG msg; while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageA(&msg); }
@@ -771,6 +776,7 @@ static void opt_blt_fix(uint32_t *args) {
     RECT wr2; GetWindowRect(g_gamewnd, &wr2);
     g_map_dl = dl; g_map_dt = dt; g_map_dw = dw; g_map_dh = dh; g_map_ox = o.left; g_map_oy = o.top; g_map_gw = gw; g_map_gh = gh; g_map_wl = wr2.left; g_map_wt = wr2.top; g_map_on = 1;
 }
+#define DXFLAGS (g_opt_fx | (g_opt_dxaa << 8) | (g_opt_dxsh << 10) | (g_opt_dxsc << 12))
 /* ------------------------------------------------------------ DirectX 11 (etapa 1): o jogo desenha numa superficie comum e cada quadro vai para uma janela DX11 */
 #include "dx11.h"
 static const char *if_of(uint32_t obj);
@@ -869,9 +875,9 @@ static void dx_present(int sync) {
     int fok;
     if (sep_now) {
         for (size_t i = 0, n = (size_t)w * h; i < n; i++) g_dx_buf[i] = ((g_dx_buf[i] ^ g_dx_scn[i]) & 0xffffff) ? (g_dx_buf[i] & 0xffffff) : (g_dx_buf[i] | 0xff000000u);
-        fok = dx11_frame2(g_dx_buf, g_dx_scn, (int)w, (int)h, g_opt_dxmode, g_opt_fx | (g_opt_dxaa << 8), sync, &rx, &ry, &rw, &rh);
+        fok = dx11_frame2(g_dx_buf, g_dx_scn, (int)w, (int)h, g_opt_dxmode, DXFLAGS, sync, &rx, &ry, &rw, &rh);
     } else
-        fok = dx11_frame(g_dx_buf, (int)w, (int)h, scene ? g_opt_dxmode : 0, scene ? (g_opt_fx | (g_opt_dxaa << 8)) : 0, sync, &rx, &ry, &rw, &rh);
+        fok = dx11_frame(g_dx_buf, (int)w, (int)h, scene ? g_opt_dxmode : 0, scene ? (DXFLAGS) : 0, sync, &rx, &ry, &rw, &rh);
     if (sync) g_snap_valid = 0;
     if (dlog) fprintf(stderr, "[dx11] diag dx11_frame=%d\n", fok);
     if (fok) {
@@ -1380,7 +1386,7 @@ int main(int argc, char **argv) {
     if (!getenv("HT_CHILD")) return parent_launch(argc, argv);
 #endif
 #if defined(_WIN32) && defined(__i386__)
-    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v54 iniciado\n"); fflush(stderr);
+    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v55 iniciado\n"); fflush(stderr);
 #endif
 #if defined(_WIN32) && defined(__i386__)
     opt_init();

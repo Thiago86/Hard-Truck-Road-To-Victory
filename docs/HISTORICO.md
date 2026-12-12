@@ -147,3 +147,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v54
 - CRT plano: sem escurecimento de cantos (o escurecimento so existe nos modos com curvatura, e limitado a 55% de brilho).
+
+## v55
+- DX11: FXAA leve/normal/forte, nitidez (nenhuma/leve/forte) e escala bicubica (nitida ou Mitchell). Painel F5 em duas colunas.
