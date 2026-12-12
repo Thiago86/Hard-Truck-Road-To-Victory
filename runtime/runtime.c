@@ -673,7 +673,7 @@ static LRESULT CALLBACK opt_wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
         int id = LOWORD(w), ev = HIWORD(w);
         if (ev == CBN_SELCHANGE && id >= 101 && id <= 109) {
             int sel = (int)SendMessageA(g_cb[id - 101], CB_GETCURSEL, 0, 0);
-            if (sel >= 0) { if (id == 101) g_opt_dxmode = sel; else if (id == 102) g_opt_fx = sel; else if (id == 103) g_opt_dxaa = sel; else if (id == 104) g_opt_filter = sel; else if (id == 105) g_opt_aa = sel; else if (id == 106) g_opt_mcam = sel; else if (id == 107) g_opt_dxsh = sel; else if (id == 108) g_opt_dxsc = sel; else if (id == 109) { g_opt_res = sel; WritePrivateProfileStringA("OPCOES", "dxres_estado", "", g_opt_path); } opt_save(); fprintf(stderr, "[opcoes] mudou: dxtela=%d efeito=%d dxaa=%d nitidez=%d escala=%d filtro=%d aa=%d\n", g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_dxsh, g_opt_dxsc, g_opt_filter, g_opt_aa); }
+            if (sel >= 0) { if (id == 101) g_opt_dxmode = sel; else if (id == 102) g_opt_fx = sel; else if (id == 103) g_opt_dxaa = sel; else if (id == 104) g_opt_filter = sel; else if (id == 105) g_opt_aa = sel; else if (id == 106) g_opt_mcam = sel; else if (id == 107) g_opt_dxsh = sel; else if (id == 108) g_opt_dxsc = sel; else if (id == 109) { g_opt_res = sel; WritePrivateProfileStringA("OPCOES", "dxres_estado", "", g_opt_path); } opt_save(); fprintf(stderr, "[opcoes] mudou: dxtela=%d efeito=%d dxaa=%d nitidez=%d escala=%d resolucao=%d filtro=%d aa=%d\n", g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_dxsh, g_opt_dxsc, g_opt_res, g_opt_filter, g_opt_aa); }
         } else if (id == 110) { g_opt_dx = (int)SendMessageA(g_chk, BM_GETCHECK, 0, 0) == BST_CHECKED; opt_save(); WritePrivateProfileStringA("OPCOES", "dx11_estado", "", g_opt_path); fprintf(stderr, "[opcoes] DirectX 11 %s (vale ao abrir o jogo de novo)\n", g_opt_dx ? "ligado" : "desligado"); }
         else if (id >= 111 && id <= 113) { int v = (int)SendMessageA(g_ck2[id - 111], BM_GETCHECK, 0, 0) == BST_CHECKED; if (id == 111) g_opt_mc_ih = v; else if (id == 112) g_opt_mc_iv = v; else g_opt_mc_sw = v; opt_save(); fprintf(stderr, "[opcoes] camera mouse: inverter_h=%d inverter_v=%d trocar_eixos=%d\n", g_opt_mc_ih, g_opt_mc_iv, g_opt_mc_sw); }
         else if (id == 120) { ShowWindow(h, SW_HIDE); g_panel_vis = 0; }
@@ -941,7 +941,8 @@ static int dx_pre(const FnC *fc, uint32_t *args, uint32_t *r, uint32_t *popped) 
         if (g_isc > 10 && g_dx_3d && (caps & 0x20000) && (fl & 6) == 6) { M32(d + 8) = SCL(M32(d + 8)); M32(d + 12) = SCL(M32(d + 12)); fprintf(stderr, "[resolucao] buffer de profundidade %ux%u\n", M32(d + 12), M32(d + 8)); }
         if ((fl & 1) && (caps & 0x200)) {
             int has3d = (caps & 0x2000) != 0; g_dx_prim_pending = 1; g_dx_3d = has3d;
-            g_isc = (has3d && g_opt_res > 0 && g_opt_res < 6) ? RES_TAB[g_opt_res] : 10; if (g_isc > 10) { dx_resst("iniciando"); fprintf(stderr, "[resolucao] 3D em %d.%dx: superficie %ux%u\n", g_isc / 10, g_isc % 10, SCL(g_dx_w), SCL(g_dx_h)); }
+            g_isc = (has3d && g_opt_res > 0 && g_opt_res < 6) ? RES_TAB[g_opt_res] : 10; if (has3d) fprintf(stderr, "[resolucao] opcao atual=%d (0 = original)\n", g_opt_res);
+            if (g_isc > 10) { dx_resst("iniciando"); fprintf(stderr, "[resolucao] 3D em %d.%dx: superficie %ux%u\n", g_isc / 10, g_isc % 10, SCL(g_dx_w), SCL(g_dx_h)); }
             M32(d + 4) = 0x1 | 0x2 | 0x4 | 0x1000; M32(d + 8) = SCL(g_dx_h); M32(d + 12) = SCL(g_dx_w); M32(d + 20) = 0; M32(d + 24) = 0;
             M32(d + 72) = 32;
             if (g_dx_bpp == 8) { M32(d + 76) = 0x60; M32(d + 80) = 0; M32(d + 84) = 8; M32(d + 88) = M32(d + 92) = M32(d + 96) = M32(d + 100) = 0; }
@@ -1421,7 +1422,7 @@ int main(int argc, char **argv) {
     if (!getenv("HT_CHILD")) return parent_launch(argc, argv);
 #endif
 #if defined(_WIN32) && defined(__i386__)
-    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v55b iniciado\n"); fflush(stderr);
+    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v55c iniciado\n"); fflush(stderr);
 #endif
 #if defined(_WIN32) && defined(__i386__)
     opt_init();

@@ -153,3 +153,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v55b
 - Resolucao interna do 3D (experimental): 2x, 3x, 4K, 5x e 8K (5760x4320) no painel F5; vale na proxima corrida. Se a superficie grande nao abrir, volta ao original sozinho.
+
+## v55c
+- Log mostra a opcao de resolucao interna (na troca e na criacao da tela 3D).
