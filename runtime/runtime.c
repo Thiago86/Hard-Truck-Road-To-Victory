@@ -642,7 +642,7 @@ static void opt_load(void) {
     if (g_opt_filter < 0 || g_opt_filter > 5) g_opt_filter = 0; if (g_opt_aa < 0 || g_opt_aa > 1) g_opt_aa = 0; g_opt_disp = 0;
     g_opt_dx = (int)GetPrivateProfileIntA("OPCOES", "dx11", 0, g_opt_path); g_opt_dxmode = (int)GetPrivateProfileIntA("OPCOES", "dxtela", 0, g_opt_path); g_opt_fx = (int)GetPrivateProfileIntA("OPCOES", "dxefeito", 0, g_opt_path); g_opt_dxaa = (int)GetPrivateProfileIntA("OPCOES", "dxaa", 0, g_opt_path); g_opt_dxsh = (int)GetPrivateProfileIntA("OPCOES", "dxnitidez", 0, g_opt_path); g_opt_dxsc = (int)GetPrivateProfileIntA("OPCOES", "dxescala", 0, g_opt_path); g_opt_res = (int)GetPrivateProfileIntA("OPCOES", "dxres", 0, g_opt_path);
     if (g_opt_res) { char st[32]; GetPrivateProfileStringA("OPCOES", "dxres_estado", "", st, sizeof st, g_opt_path); if (!strcmp(st, "iniciando")) { g_opt_res = 0; WritePrivateProfileStringA("OPCOES", "dxres", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "dxres_estado", "falhou", g_opt_path); fprintf(stderr, "[resolucao] a ultima tentativa com resolucao interna alta nao chegou a mostrar imagem: voltando para o original\n"); } }
-    g_opt_mcam = (int)GetPrivateProfileIntA("OPCOES", "mcam", 0, g_opt_path); g_opt_tex = 0; WritePrivateProfileStringA("OPCOES", "texalta", "0", g_opt_path);   /* opcao removida (v57) */
+    g_opt_mcam = 0; WritePrivateProfileStringA("OPCOES", "mcam", "0", g_opt_path);   /* camera pelo mouse removida (v58) */ g_opt_tex = 0; WritePrivateProfileStringA("OPCOES", "texalta", "0", g_opt_path);   /* opcao removida (v57) */
     if (g_opt_tex) { char st[32]; GetPrivateProfileStringA("OPCOES", "tex_estado", "", st, sizeof st, g_opt_path); if (!strcmp(st, "iniciando")) { g_opt_tex = 0; WritePrivateProfileStringA("OPCOES", "texalta", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "tex_estado", "falhou", g_opt_path); fprintf(stderr, "[texturas] a ultima vez com texturas ampliadas nao terminou normalmente: opcao desligada\n"); } }
     g_opt_mcv = (int)GetPrivateProfileIntA("OPCOES", "mcam_vel", 2, g_opt_path); if (g_opt_mcv < 0 || g_opt_mcv > 3) g_opt_mcv = 2; g_opt_mc_ih = (int)GetPrivateProfileIntA("OPCOES", "mcam_ih", 0, g_opt_path) != 0; g_opt_mc_iv = (int)GetPrivateProfileIntA("OPCOES", "mcam_iv", 0, g_opt_path) != 0; g_opt_mc_sw = (int)GetPrivateProfileIntA("OPCOES", "mcam_sw", 0, g_opt_path) != 0; if (g_opt_mcam < 0 || g_opt_mcam > 2) g_opt_mcam = 0;
     if (g_opt_dxmode < 0 || g_opt_dxmode > 2) g_opt_dxmode = 0; if (g_opt_fx < 0 || g_opt_fx > 5) g_opt_fx = 0; if (g_opt_dxaa < 0) g_opt_dxaa = 0; if (g_opt_dxaa > 1) g_opt_dxaa = 1; if (g_opt_dxsh < 0 || g_opt_dxsh > 2) g_opt_dxsh = 0; if (g_opt_dxsc < 0 || g_opt_dxsc > 2) g_opt_dxsc = 0; g_opt_res = 0; WritePrivateProfileStringA("OPCOES", "dxres", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "dxres_estado", "", g_opt_path);   /* resolucao interna removida do painel (o DirectDraw antigo nao aceitou) */
@@ -662,17 +662,17 @@ static void opt_save(void) {
     snprintf(b, sizeof b, "%d", g_opt_mcam); WritePrivateProfileStringA("OPCOES", "mcam", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mcv); WritePrivateProfileStringA("OPCOES", "mcam_vel", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_tex); WritePrivateProfileStringA("OPCOES", "texalta", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_ih); WritePrivateProfileStringA("OPCOES", "mcam_ih", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_iv); WritePrivateProfileStringA("OPCOES", "mcam_iv", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_sw); WritePrivateProfileStringA("OPCOES", "mcam_sw", b, g_opt_path);
 }
 static HWND g_note; static HWND g_mw, g_cb[10], g_chk, g_ck2[3];
-static const char *const L_TELA2[] = {"Proporcao original 4:3 (barras pretas)", "Esticada na tela toda", "Pixel perfeito (multiplo inteiro)"};
-static const char *const L_FX[] = {"Nenhum", "Scanlines (linhas de varredura)", "CRT com curvatura de monitor", "CRT com curvatura + scanlines", "CRT plano (sem curvatura)", "CRT plano + scanlines"};
+static const char *const L_TELA2[] = {"Original 4:3 aspect ratio (black bars)", "Stretched to full screen", "Pixel perfect (integer multiple)"};
+static const char *const L_FX[] = {"None", "Scanlines", "Curved CRT monitor", "Curved CRT + scanlines", "Flat CRT (no curvature)", "Flat CRT + scanlines"};
 static const char *const L_MCAM[] = {"Desligada", "Com o botao direito do mouse pressionado", "Sempre durante a corrida"};
-static const char *const L_DXAA[] = {"Desligada", "FXAA leve"};
+static const char *const L_DXAA[] = {"Off", "FXAA (light)"};
 static const char *const L_TEX[] = {"Desligado", "2x (mais nitida)", "4x (mais pesada)"};
 static const char *const L_MCV[] = {"Lenta", "Normal", "Rapida", "Muito rapida"};
 static const char *const L_RES[] = {"Original (800x600)", "2x (1600x1200)", "3x (2400x1800)", "4K (2880x2160)", "5x (4000x3000)", "8K (5760x4320) - muito pesado"};
-static const char *const L_DXSH[] = {"Nenhuma", "Leve", "Forte"};
-static const char *const L_DXSC[] = {"Linear (padrao)", "Bicubica nitida", "Bicubica equilibrada (Mitchell)"};
-static const char *const L_FILTRO[] = {"Original do jogo", "Linear (suave)", "Anisotropico 2x", "Anisotropico 4x", "Anisotropico 8x", "Anisotropico 16x"};
-static const char *const L_AA[] = {"Desligado", "Suavizar bordas (se o driver aceitar)"};
+static const char *const L_DXSH[] = {"None", "Light", "Strong"};
+static const char *const L_DXSC[] = {"Linear (default)", "Bicubic sharp", "Bicubic balanced (Mitchell)"};
+static const char *const L_FILTRO[] = {"Game default", "Linear (smooth)", "Anisotropic 2x", "Anisotropic 4x", "Anisotropic 8x", "Anisotropic 16x"};
+static const char *const L_AA[] = {"Off", "Smooth edges (if the driver supports it)"};
 static LRESULT CALLBACK opt_wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_COMMAND) {
         int id = LOWORD(w), ev = HIWORD(w);
@@ -702,24 +702,19 @@ static DWORD WINAPI opt_thread(LPVOID unused) {
     WNDCLASSA wc; memset(&wc, 0, sizeof wc); wc.lpfnWndProc = opt_wndproc; wc.hInstance = GetModuleHandleA(NULL); wc.hCursor = LoadCursorA(NULL, IDC_ARROW);
     wc.hbrBackground = (HBRUSH)(intptr_t)(COLOR_BTNFACE + 1); wc.lpszClassName = "HTruckOpcoes"; RegisterClassA(&wc);
     int W = 920, H = 470, sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
-    g_mw = CreateWindowExA(WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, "HTruckOpcoes", "Opcoes (F5 abre/fecha)", WS_POPUP | WS_CAPTION, (sw - W) / 2, (sh - H) / 2, W, H, NULL, NULL, wc.hInstance, NULL);
+    g_mw = CreateWindowExA(WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, "HTruckOpcoes", "Settings (F5 opens/closes)", WS_POPUP | WS_CAPTION, (sw - W) / 2, (sh - H) / 2, W, H, NULL, NULL, wc.hInstance, NULL);
     if (!g_mw) return 0;
-    g_chk = CreateWindowExA(0, "BUTTON", "Usar DirectX 11 (vale ao abrir o jogo de novo)", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 14, 8, 420, 22, g_mw, (HMENU)(intptr_t)110, NULL, NULL); SendMessageA(g_chk, WM_SETFONT, (WPARAM)f, TRUE);
+    g_chk = CreateWindowExA(0, "BUTTON", "Use DirectX 11 (applies the next time the game starts)", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 14, 8, 420, 22, g_mw, (HMENU)(intptr_t)110, NULL, NULL); SendMessageA(g_chk, WM_SETFONT, (WPARAM)f, TRUE);
     SendMessageA(g_chk, BM_SETCHECK, g_opt_dx ? BST_CHECKED : BST_UNCHECKED, 0);
-    opt_mk_combo(0, "Tela (so com DirectX 11):", L_TELA2, 3, g_opt_dxmode, 40, f);
-    opt_mk_combo(1, "Efeito de tela (so com DirectX 11):", L_FX, 6, g_opt_fx, 100, f);
-    opt_mk_combo(2, "Suavizacao da imagem - FXAA (so com DirectX 11):", L_DXAA, 2, g_opt_dxaa, 160, f);
-    opt_mk_combo(3, "Filtro de texturas 3D (anisotropico):", L_FILTRO, 6, g_opt_filter, 40, f);
-    opt_mk_combo(4, "Antisserrilhamento do 3D (se o driver aceitar):", L_AA, 2, g_opt_aa, 100, f);
-    opt_mk_combo(5, "Camera pelo mouse - 3a pessoa (experimental):", L_MCAM, 3, g_opt_mcam, 160, f);
-    opt_mk_combo(6, "Nitidez (so com DirectX 11):", L_DXSH, 3, g_opt_dxsh, 220, f);
-    opt_mk_combo(7, "Escala da imagem (so com DirectX 11):", L_DXSC, 3, g_opt_dxsc, 280, f);
-    opt_mk_combo(8, "Velocidade da camera pelo mouse:", L_MCV, 4, g_opt_mcv, 340, f);
-    { static const char *const T[3] = {"Camera: inverter esquerda/direita", "Camera: inverter cima/baixo", "Camera: trocar os eixos (se mexer na direcao errada)"};
-      for (int k = 0; k < 3; k++) { g_ck2[k] = CreateWindowExA(0, "BUTTON", T[k], WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 474, 222 + 22 * k, 420, 20, g_mw, (HMENU)(intptr_t)(111 + k), NULL, NULL); SendMessageA(g_ck2[k], WM_SETFONT, (WPARAM)f, TRUE); }
-      SendMessageA(g_ck2[0], BM_SETCHECK, g_opt_mc_ih ? BST_CHECKED : BST_UNCHECKED, 0); SendMessageA(g_ck2[1], BM_SETCHECK, g_opt_mc_iv ? BST_CHECKED : BST_UNCHECKED, 0); SendMessageA(g_ck2[2], BM_SETCHECK, g_opt_mc_sw ? BST_CHECKED : BST_UNCHECKED, 0); }
-    HWND b = CreateWindowExA(0, "BUTTON", "Fechar", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 800, 396, 94, 28, g_mw, (HMENU)(intptr_t)120, NULL, NULL); SendMessageA(b, WM_SETFONT, (WPARAM)f, TRUE);
-    g_note = CreateWindowExA(0, "STATIC", "As escolhas ficam salvas em recomp_opcoes.ini. Se o DirectX 11 der problema, desmarque a caixa e abra o jogo de novo.", WS_CHILD | WS_VISIBLE, 14, 400, 770, 40, g_mw, NULL, NULL, NULL); SendMessageA(g_note, WM_SETFONT, (WPARAM)f, TRUE);
+    opt_mk_combo(0, "Screen (DirectX 11 only):", L_TELA2, 3, g_opt_dxmode, 40, f);
+    opt_mk_combo(1, "Screen effect (DirectX 11 only):", L_FX, 6, g_opt_fx, 100, f);
+    opt_mk_combo(2, "Image smoothing - FXAA (DirectX 11 only):", L_DXAA, 2, g_opt_dxaa, 160, f);
+    opt_mk_combo(3, "3D texture filtering (anisotropic):", L_FILTRO, 6, g_opt_filter, 40, f);
+    opt_mk_combo(4, "3D anti-aliasing (if the driver supports it):", L_AA, 2, g_opt_aa, 100, f);
+    opt_mk_combo(6, "Sharpness (DirectX 11 only):", L_DXSH, 3, g_opt_dxsh, 220, f);
+    opt_mk_combo(7, "Image scaling (DirectX 11 only):", L_DXSC, 3, g_opt_dxsc, 280, f);
+    HWND b = CreateWindowExA(0, "BUTTON", "Close", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 800, 396, 94, 28, g_mw, (HMENU)(intptr_t)120, NULL, NULL); SendMessageA(b, WM_SETFONT, (WPARAM)f, TRUE);
+    g_note = CreateWindowExA(0, "STATIC", "Your choices are saved in recomp_opcoes.ini. If DirectX 11 causes problems, untick the box and start the game again.", WS_CHILD | WS_VISIBLE, 14, 400, 770, 40, g_mw, NULL, NULL, NULL); SendMessageA(g_note, WM_SETFONT, (WPARAM)f, TRUE);
     int prev = 0;
     for (;;) {
         MSG msg; while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageA(&msg); }
@@ -1503,7 +1498,7 @@ int main(int argc, char **argv) {
     if (!getenv("HT_CHILD")) return parent_launch(argc, argv);
 #endif
 #if defined(_WIN32) && defined(__i386__)
-    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v57 iniciado\n"); fflush(stderr);
+    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v58 iniciado\n"); fflush(stderr);
 #endif
 #if defined(_WIN32) && defined(__i386__)
     opt_init();

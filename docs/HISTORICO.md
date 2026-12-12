@@ -177,3 +177,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v57
 - Removida a opcao de texturas ampliadas (2x/4x): saiu do painel F5 e fica sempre desligada.
+
+## v58
+- Painel F5 em ingles. Removida a camera pelo mouse (opcao, velocidade e inversoes); fica sempre desligada.

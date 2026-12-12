@@ -17,6 +17,24 @@ DirectInput e DirectSound do próprio Windows são chamadas diretamente pelo có
   é mostrado por uma janela DirectX 11. Menus em janela e corrida em tela cheia.
 - Executável único `htruck_recomp.exe`, que contém o original embutido e abre o jogo sozinho (sem `.bat`).
 
+## Configurações (menu F5) / Settings menu (F5)
+**Pressione `F5` durante o jogo** (menu ou corrida) para abrir ou fechar o painel de configurações. O painel está em inglês.
+As escolhas ficam salvas em `recomp_opcoes.ini`, ao lado do executável.
+
+**Press `F5` while the game is running** (in the menus or during a race) to open or close the settings panel. The panel is in English.
+Your choices are saved in `recomp_opcoes.ini`, next to the executable.
+
+| Opção / Option | O que faz / What it does |
+|---|---|
+| Use DirectX 11 | Liga a camada DirectX 11 (vale ao abrir o jogo de novo) / enables the DirectX 11 layer (applies on next start) |
+| Screen | 4:3 com barras pretas, esticada ou pixel perfeito / 4:3 with black bars, stretched or pixel perfect |
+| Screen effect | Scanlines e CRT (plano ou curvo) / scanlines and CRT (flat or curved) |
+| Image smoothing - FXAA | FXAA leve / light FXAA |
+| Sharpness, Image scaling | Nitidez e escala bicúbica / sharpening and bicubic scaling |
+| 3D texture filtering | Filtro anisotrópico 2x a 16x / anisotropic filtering 2x to 16x |
+| 3D anti-aliasing | Antisserrilhamento do 3D, se o driver aceitar / 3D anti-aliasing, if the driver supports it |
+
+
 ## Como compilar e jogar
 Requisitos: Windows, **MinGW de 32 bits** (gcc com `-m32`; por exemplo winlibs "Win32" ou `mingw-w64-i686-toolchain` no MSYS2),
 Python 3 e `objdump` (vem com o MinGW/binutils).
