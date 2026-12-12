@@ -1,70 +1,80 @@
-# Hard Truck: Road to Victory — recompilação estática para Windows moderno
+# Hard Truck: Road to Victory — static recompilation for modern Windows
 
-Projeto de **recompilação estática** do jogo *Hard Truck: Road to Victory* (1999, `HTruck.exe`, x86 de 32 bits).
-Em vez de usar um emulador ou um "wrapper", o executável original é **desmontado e traduzido para C**, e esse C é
-compilado como um programa nativo de 32 bits que roda no Windows atual. As bibliotecas DirectDraw, Direct3D 6,
-DirectInput e DirectSound do próprio Windows são chamadas diretamente pelo código recompilado.
+**English** | [Português](#português)
 
-> **Este repositório não contém o jogo.** Nenhum arquivo do jogo (ISO, `HTruck.exe`, dados, texturas, sons) nem o
-> código C ou a desmontagem gerados a partir dele estão aqui. Você precisa da sua própria cópia legítima do jogo
-> e o código recompilado é gerado no seu computador. Use apenas com uma cópia que você possui.
+A **static recompilation** of *Hard Truck: Road to Victory* (1999, `HTruck.exe`, 32-bit x86). Instead of an emulator
+or a wrapper, the original executable is disassembled and translated to C, and that C is built as a native 32-bit
+program for current Windows. The system's own DirectDraw, Direct3D 6, DirectInput and DirectSound libraries are
+called directly by the recompiled code.
 
-## O que já funciona
-- Nos testes do autor (Windows 10/11 de 64 bits), o jogo abre, roda a velocidade normal e permite entrar na corrida; menus, física do caminhão, terreno, placas e chuva (opção *Drops* do menu Efeitos) funcionaram. Não há garantia de que funcione em outros computadores.
-- Menu de opções com a tecla **F5**: tela (4:3 / esticada / pixel perfeito), efeitos CRT e scanlines
-  (com e sem curvatura de monitor), suavização FXAA, filtro de texturas (anisotrópico) e antisserrilhamento do 3D.
-- Camada de apresentação em **DirectX 11** (experimental, opt-in): o jogo desenha numa superfície comum e cada quadro
-  é mostrado por uma janela DirectX 11. Menus em janela e corrida em tela cheia.
-- Executável único `htruck_recomp.exe`, que contém o original embutido e abre o jogo sozinho (sem `.bat`).
+> **This repository does not contain the game.** No game files (ISO, `HTruck.exe`, data, textures, sounds) and none of
+> the C code or disassembly generated from them are included. You need your own legitimate copy of the game, and the
+> recompiled code is generated on your computer. Use it only with a copy you own.
 
-## Configurações (menu F5) / Settings menu (F5)
-**Pressione `F5` durante o jogo** (menu ou corrida) para abrir ou fechar o painel de configurações. O painel está em inglês.
-As escolhas ficam salvas em `recomp_opcoes.ini`, ao lado do executável.
+## What it does
+- Runs the game natively on Windows 10/11 (64-bit): menus, races, physics, terrain, signs and rain work in the author's tests. It is not guaranteed to work on every computer.
+- Optional **DirectX 11** presentation layer: scaling (linear or bicubic), sharpening, FXAA, scanlines and CRT effects.
+- A single `htruck_recomp.exe` with the original embedded; it opens the game by itself.
+- A settings panel that you open with **F5** (see below).
 
-**Press `F5` while the game is running** (in the menus or during a race) to open or close the settings panel. The panel is in English.
+## Settings (press F5 in the game)
+Press **`F5`** while the game is running (in the menus or during a race) to open or close the settings panel.
 Your choices are saved in `recomp_opcoes.ini`, next to the executable.
 
-| Opção / Option | O que faz / What it does |
+| Option | What it does |
 |---|---|
-| Use DirectX 11 | Liga a camada DirectX 11 (vale ao abrir o jogo de novo) / enables the DirectX 11 layer (applies on next start) |
-| Screen | 4:3 com barras pretas, esticada ou pixel perfeito / 4:3 with black bars, stretched or pixel perfect |
-| Screen effect | Scanlines e CRT (plano ou curvo) / scanlines and CRT (flat or curved) |
-| Image smoothing - FXAA | FXAA leve / light FXAA |
-| Sharpness, Image scaling | Nitidez e escala bicúbica / sharpening and bicubic scaling |
-| 3D texture filtering | Filtro anisotrópico 2x a 16x / anisotropic filtering 2x to 16x |
-| 3D anti-aliasing | Antisserrilhamento do 3D, se o driver aceitar / 3D anti-aliasing, if the driver supports it |
+| Use DirectX 11 | Enables the DirectX 11 layer (applies the next time the game starts) |
+| Screen | 4:3 with black bars, stretched, or pixel perfect |
+| Screen effect | Scanlines and CRT (flat or curved) |
+| Image smoothing - FXAA | Light FXAA |
+| Sharpness, Image scaling | Sharpening and bicubic scaling |
+| 3D texture filtering | Anisotropic filtering, 2x to 16x |
+| 3D anti-aliasing | If the driver supports it |
 
+## Build and play
+Requirements: Windows, **32-bit MinGW** (gcc with `-m32`, e.g. winlibs "Win32" or `mingw-w64-i686-toolchain` on MSYS2),
+Python 3 and `objdump` (included with MinGW/binutils).
 
-## Como compilar e jogar
-Requisitos: Windows, **MinGW de 32 bits** (gcc com `-m32`; por exemplo winlibs "Win32" ou `mingw-w64-i686-toolchain` no MSYS2),
-Python 3 e `objdump` (vem com o MinGW/binutils).
+1. Put the game ISO (any `*.iso`) in the project folder.
+2. Run `build_and_run.bat`. It extracts the ISO into `Game\`, translates `HTruck.exe` (`lift.py`), compiles and runs it. The log is `recomp_log.txt`.
+3. Afterwards use `JOGAR.bat` or open `htruck_recomp.exe` directly.
+4. `EMPACOTAR.bat` builds a ready-to-play folder (`htruck_recomp.exe` + `Game`).
 
-1. Coloque a ISO do jogo na pasta do projeto (qualquer `*.iso`).
-2. Rode `build_and_run.bat`. Ele extrai a ISO, monta a instalação mínima em `Game\`, desmonta e traduz o `HTruck.exe`
-   (`lift.py`), compila e executa. O log fica em `recomp_log.txt`.
-3. Depois use `JOGAR.bat` ou abra `htruck_recomp.exe` direto.
-4. `EMPACOTAR.bat` monta uma pasta pronta para jogar (`htruck_recomp.exe` + `Game`).
+## How it works
+- `lift.py` reads the disassembly and generates C. Registers, flags and the x87 stack become C globals, and the game memory stays at the original 32-bit addresses.
+- `runtime/runtime.c` loads the PE image, implements the Windows API calls, bridges DirectDraw/Direct3D and contains the F5 panel.
+- `runtime/winshim.c` (windows, messages, resources), `runtime/embed.c` (embeds the original exe), `runtime/dx11.c` (DirectX 11 layer).
 
-Opções do build: `/regen` (refaz o C a partir do exe), `/32`, `/full`, `/ck` — veja o cabeçalho do `build_and_run.bat`.
+Fan project, not affiliated with the rights holders of the game. Licence: not defined yet.
 
-## Como funciona
-- `lift.py` lê a desmontagem do `HTruck.exe` e gera código C: registradores, flags e a pilha x87 viram globais C.
-  A memória do jogo fica nos mesmos endereços de 32 bits do original (imagem em `0x400000`).
-- `runtime/runtime.c` carrega o PE, implementa as chamadas à API do Windows (os *shims*), despacha chamadas indiretas,
-  faz a ponte com DirectDraw/Direct3D e contém o menu F5.
-- `runtime/winshim.c` — janelas, mensagens, mouse e recursos. `runtime/embed.c` — embute o exe original.
-- `runtime/dx11.c` — camada de apresentação em DirectX 11 (escala, scanlines, CRT, FXAA). `dx11_base.c` é a versão
-  básica usada se a completa não compilar; `dx11_stub.c` desliga o DirectX 11 se nenhuma compilar.
-- `tools/` — scripts auxiliares (ícone, ajuste do `truck.ini`, geração dos shims). `tools/mock/` é um cabeçalho
-  falso do Windows usado só para checar a sintaxe fora do Windows.
+---
 
-## Estado e próximos passos
-- **Etapa 1 (feita):** apresentação em DirectX 11 com escala e efeitos.
-- **Etapa 2 (planejada):** o DirectX 11 desenhar o 3D (antisserrilhamento e anisotrópico reais), mantendo o caminho
-  antigo como alternativa.
-- Histórico detalhado das versões (v1–v49): [`docs/HISTORICO.md`](docs/HISTORICO.md).
+## Português
 
-## Observações
-- Sempre que algo falha, `recomp_log.txt` traz o que aconteceu; as linhas `[dx11]` dizem se o DirectX 11 ligou.
-- Projeto de fã, sem vínculo com os detentores dos direitos do jogo.
-- Licença do código deste repositório: ainda não definida.
+Projeto de **recompilação estática** do jogo *Hard Truck: Road to Victory* (1999, `HTruck.exe`, x86 de 32 bits). Em vez
+de emulador ou wrapper, o executável original é desmontado e traduzido para C, e esse C é compilado como um programa
+nativo de 32 bits para o Windows atual. As bibliotecas DirectDraw, Direct3D 6, DirectInput e DirectSound do próprio
+Windows são chamadas diretamente pelo código recompilado.
+
+> **Este repositório não contém o jogo.** Nenhum arquivo do jogo (ISO, `HTruck.exe`, dados, texturas, sons) nem o
+> código C ou a desmontagem gerados a partir dele estão aqui. Você precisa da sua própria cópia legítima do jogo e o
+> código recompilado é gerado no seu computador. Use apenas com uma cópia que você possui.
+
+### O que faz
+- Roda o jogo de forma nativa no Windows 10/11 de 64 bits: menus, corridas, física, terreno, placas e chuva funcionam nos testes do autor. Não há garantia de que funcione em todos os computadores.
+- Camada opcional em **DirectX 11**: escala (linear ou bicúbica), nitidez, FXAA, scanlines e efeitos CRT.
+- Um único `htruck_recomp.exe` com o original embutido, que abre o jogo sozinho.
+- Painel de configurações aberto com **F5**.
+
+### Configurações (pressione F5 no jogo)
+Pressione **`F5`** durante o jogo (nos menus ou na corrida) para abrir ou fechar o painel de configurações (em inglês).
+As escolhas ficam salvas em `recomp_opcoes.ini`, ao lado do executável. As opções são as da tabela acima.
+
+### Como compilar e jogar
+Requisitos: Windows, **MinGW de 32 bits** (gcc com `-m32`), Python 3 e `objdump`.
+
+1. Coloque a ISO do jogo (qualquer `*.iso`) na pasta do projeto.
+2. Rode `build_and_run.bat`: ele extrai a ISO em `Game\`, traduz o `HTruck.exe`, compila e executa. O log fica em `recomp_log.txt`.
+3. Depois use `JOGAR.bat` ou abra `htruck_recomp.exe`. `EMPACOTAR.bat` monta uma pasta pronta para jogar.
+
+Projeto de fã, sem vínculo com os detentores dos direitos do jogo. Licença: ainda não definida.
