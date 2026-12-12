@@ -642,7 +642,7 @@ static void opt_load(void) {
     if (g_opt_filter < 0 || g_opt_filter > 5) g_opt_filter = 0; if (g_opt_aa < 0 || g_opt_aa > 1) g_opt_aa = 0; g_opt_disp = 0;
     g_opt_dx = (int)GetPrivateProfileIntA("OPCOES", "dx11", 0, g_opt_path); g_opt_dxmode = (int)GetPrivateProfileIntA("OPCOES", "dxtela", 0, g_opt_path); g_opt_fx = (int)GetPrivateProfileIntA("OPCOES", "dxefeito", 0, g_opt_path); g_opt_dxaa = (int)GetPrivateProfileIntA("OPCOES", "dxaa", 0, g_opt_path); g_opt_dxsh = (int)GetPrivateProfileIntA("OPCOES", "dxnitidez", 0, g_opt_path); g_opt_dxsc = (int)GetPrivateProfileIntA("OPCOES", "dxescala", 0, g_opt_path); g_opt_res = (int)GetPrivateProfileIntA("OPCOES", "dxres", 0, g_opt_path);
     if (g_opt_res) { char st[32]; GetPrivateProfileStringA("OPCOES", "dxres_estado", "", st, sizeof st, g_opt_path); if (!strcmp(st, "iniciando")) { g_opt_res = 0; WritePrivateProfileStringA("OPCOES", "dxres", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "dxres_estado", "falhou", g_opt_path); fprintf(stderr, "[resolucao] a ultima tentativa com resolucao interna alta nao chegou a mostrar imagem: voltando para o original\n"); } }
-    g_opt_mcam = (int)GetPrivateProfileIntA("OPCOES", "mcam", 0, g_opt_path); g_opt_tex = (int)GetPrivateProfileIntA("OPCOES", "texalta", 0, g_opt_path); if (g_opt_tex < 0 || g_opt_tex > 2) g_opt_tex = 0;
+    g_opt_mcam = (int)GetPrivateProfileIntA("OPCOES", "mcam", 0, g_opt_path); g_opt_tex = 0; WritePrivateProfileStringA("OPCOES", "texalta", "0", g_opt_path);   /* opcao removida (v57) */
     if (g_opt_tex) { char st[32]; GetPrivateProfileStringA("OPCOES", "tex_estado", "", st, sizeof st, g_opt_path); if (!strcmp(st, "iniciando")) { g_opt_tex = 0; WritePrivateProfileStringA("OPCOES", "texalta", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "tex_estado", "falhou", g_opt_path); fprintf(stderr, "[texturas] a ultima vez com texturas ampliadas nao terminou normalmente: opcao desligada\n"); } }
     g_opt_mcv = (int)GetPrivateProfileIntA("OPCOES", "mcam_vel", 2, g_opt_path); if (g_opt_mcv < 0 || g_opt_mcv > 3) g_opt_mcv = 2; g_opt_mc_ih = (int)GetPrivateProfileIntA("OPCOES", "mcam_ih", 0, g_opt_path) != 0; g_opt_mc_iv = (int)GetPrivateProfileIntA("OPCOES", "mcam_iv", 0, g_opt_path) != 0; g_opt_mc_sw = (int)GetPrivateProfileIntA("OPCOES", "mcam_sw", 0, g_opt_path) != 0; if (g_opt_mcam < 0 || g_opt_mcam > 2) g_opt_mcam = 0;
     if (g_opt_dxmode < 0 || g_opt_dxmode > 2) g_opt_dxmode = 0; if (g_opt_fx < 0 || g_opt_fx > 5) g_opt_fx = 0; if (g_opt_dxaa < 0) g_opt_dxaa = 0; if (g_opt_dxaa > 1) g_opt_dxaa = 1; if (g_opt_dxsh < 0 || g_opt_dxsh > 2) g_opt_dxsh = 0; if (g_opt_dxsc < 0 || g_opt_dxsc > 2) g_opt_dxsc = 0; g_opt_res = 0; WritePrivateProfileStringA("OPCOES", "dxres", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "dxres_estado", "", g_opt_path);   /* resolucao interna removida do painel (o DirectDraw antigo nao aceitou) */
@@ -715,7 +715,6 @@ static DWORD WINAPI opt_thread(LPVOID unused) {
     opt_mk_combo(6, "Nitidez (so com DirectX 11):", L_DXSH, 3, g_opt_dxsh, 220, f);
     opt_mk_combo(7, "Escala da imagem (so com DirectX 11):", L_DXSC, 3, g_opt_dxsc, 280, f);
     opt_mk_combo(8, "Velocidade da camera pelo mouse:", L_MCV, 4, g_opt_mcv, 340, f);
-    opt_mk_combo(9, "Texturas em alta resolucao (carrega junto com as texturas):", L_TEX, 3, g_opt_tex, 340, f);
     { static const char *const T[3] = {"Camera: inverter esquerda/direita", "Camera: inverter cima/baixo", "Camera: trocar os eixos (se mexer na direcao errada)"};
       for (int k = 0; k < 3; k++) { g_ck2[k] = CreateWindowExA(0, "BUTTON", T[k], WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 474, 222 + 22 * k, 420, 20, g_mw, (HMENU)(intptr_t)(111 + k), NULL, NULL); SendMessageA(g_ck2[k], WM_SETFONT, (WPARAM)f, TRUE); }
       SendMessageA(g_ck2[0], BM_SETCHECK, g_opt_mc_ih ? BST_CHECKED : BST_UNCHECKED, 0); SendMessageA(g_ck2[1], BM_SETCHECK, g_opt_mc_iv ? BST_CHECKED : BST_UNCHECKED, 0); SendMessageA(g_ck2[2], BM_SETCHECK, g_opt_mc_sw ? BST_CHECKED : BST_UNCHECKED, 0); }
@@ -1504,7 +1503,7 @@ int main(int argc, char **argv) {
     if (!getenv("HT_CHILD")) return parent_launch(argc, argv);
 #endif
 #if defined(_WIN32) && defined(__i386__)
-    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v56b iniciado\n"); fflush(stderr);
+    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v57 iniciado\n"); fflush(stderr);
 #endif
 #if defined(_WIN32) && defined(__i386__)
     opt_init();

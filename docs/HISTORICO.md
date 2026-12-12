@@ -174,3 +174,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v56b
 - Texturas ampliadas: descarta entradas antigas quando o endereco de uma superficie e reaproveitado (suspeita da falha ao sair da corrida) e valida o tamanho no Lock; corrige quebra de linha nas mensagens do log.
+
+## v57
+- Removida a opcao de texturas ampliadas (2x/4x): saiu do painel F5 e fica sempre desligada.
