@@ -1048,7 +1048,9 @@ static DWORD WINAPI mc_thread(LPVOID unused) {
                 }
             }
         } else armed = 0;
-        for (int i = 0; i < 4; i++) if (want[i] != down[i]) { mc_send(VKS[i], SCS[i], want[i]); down[i] = want[i]; if (nlog < 6 && want[i]) { nlog++; fprintf(stderr, "[camera] tecla enviada: %s\n", i == 0 ? "Del" : i == 1 ? "PgDn" : i == 2 ? "Home" : "End"); } }
+        { static int ls = -1; int st = (mode ? 1 : 0) | ((hw && GetForegroundWindow() == hw) ? 2 : 0) | (g_panel_vis ? 4 : 0) | (g_overlay ? 8 : 0) | (g_have3d ? 16 : 0) | (g_dx_3d ? 32 : 0) | (act ? 64 : 0); static int nl; if (mode && st != ls && nl++ < 40) { ls = st; fprintf(stderr, "[camera] estado: modo=%d janela_ativa=%d painel=%d menu_f=%d 3d=%d 3d_dx=%d ativo=%d\n", mode, (st >> 1) & 1, (st >> 2) & 1, (st >> 3) & 1, (st >> 4) & 1, (st >> 5) & 1, (st >> 6) & 1); } }
+        { static int hold[4]; for (int i = 0; i < 4; i++) { if (down[i]) { hold[i]++; if (!want[i] && hold[i] < 4) want[i] = 1; } else hold[i] = 0; if (down[i] && want[i] && (hold[i] % 2) == 0) mc_send(VKS[i], SCS[i], 1); } }   /* tecla segurada >= 32 ms e repetida (como o auto-repeat do teclado): o jogo pode ler por mensagem ou por estado */
+        for (int i = 0; i < 4; i++) if (want[i] != down[i]) { mc_send(VKS[i], SCS[i], want[i]); down[i] = want[i]; if (nlog < 12 && want[i]) { nlog++; fprintf(stderr, "[camera] tecla enviada: %s\n", i == 0 ? "Del" : i == 1 ? "PgDn" : i == 2 ? "Home" : "End"); } }
     }
 }
 void mc_start(void) { CreateThread(NULL, 0, mc_thread, NULL, 0, NULL); }
@@ -1421,7 +1423,7 @@ int main(int argc, char **argv) {
     if (!getenv("HT_CHILD")) return parent_launch(argc, argv);
 #endif
 #if defined(_WIN32) && defined(__i386__)
-    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v55e iniciado\n"); fflush(stderr);
+    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v55f iniciado\n"); fflush(stderr);
 #endif
 #if defined(_WIN32) && defined(__i386__)
     opt_init();

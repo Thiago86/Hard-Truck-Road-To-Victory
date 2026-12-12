@@ -162,3 +162,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v55e
 - Removida a opcao de resolucao interna (o DirectDraw antigo recusou a tela 3D ampliada). FXAA, nitidez e escala bicubica continuam.
+
+## v55f
+- Camera pelo mouse: tecla segurada por pelo menos 32 ms e repetida (como o auto-repeat do teclado), e log "[camera] estado" para diagnostico na corrida.
