@@ -130,3 +130,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v49
 - A trava de seguranca do DX11 so marca "iniciando" depois que o DX11 realmente ligou (uma falha do jogo antes disso nao desliga mais a opcao).
+
+## v50
+- EMPACOTAR.bat leva o recomp_opcoes.ini (opcoes do F5, incluindo DirectX 11) para o pacote e avisa se o htruck_recomp.exe esta mais antigo que o codigo.

@@ -16,6 +16,8 @@ where gcc >nul 2>nul || ( echo ERRO: gcc nao encontrado ^(o mesmo usado em build
 
 echo [1/4] Conferindo htruck_recomp.exe ^(ja contem o jogo original e o icone^)...
 if not exist "htruck_recomp.exe" ( echo ERRO: htruck_recomp.exe nao existe. Rode build_and_run.bat primeiro. & goto :fail )
+powershell -NoProfile -Command "if ((Get-Item 'htruck_recomp.exe').LastWriteTime -lt (Get-ChildItem runtime\*.c,runtime\*.h | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime) { exit 3 }" >nul 2>nul
+if errorlevel 3 ( echo     AVISO: htruck_recomp.exe e mais antigo que o codigo da pasta runtime. Rode build_and_run.bat antes de empacotar para levar as melhorias. )
 
 set "DIST=Pacote\HardTruck"
 echo [2/4] Montando a pasta %DIST% ...
@@ -29,6 +31,7 @@ if "!SEMDADOS!"=="1" (
   robocopy "Game" "%DIST%\Game" /E /NFL /NDL /NJH /NJS >nul
 )
 if errorlevel 8 ( echo ERRO ao copiar a pasta Game. & goto :fail )
+if exist "recomp_opcoes.ini" ( copy /y "recomp_opcoes.ini" "%DIST%\" >nul & echo     copiadas as suas opcoes do F5 ^(recomp_opcoes.ini^) )
 if not exist "%DIST%\Game\truck.ini" if exist "truck.ini" ( if not exist "%DIST%\Game" mkdir "%DIST%\Game" & copy /y "truck.ini" "%DIST%\Game\truck.ini" >nul )
 
 echo [3/4] Conferindo DLLs extras do compilador...

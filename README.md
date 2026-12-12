@@ -10,8 +10,7 @@ DirectInput e DirectSound do próprio Windows são chamadas diretamente pelo có
 > e o código recompilado é gerado no seu computador. Use apenas com uma cópia que você possui.
 
 ## O que já funciona
-- Jogo completo rodando em Windows 10/11 em 64 bits, a velocidade normal (a versão original rodava lenta).
-- Menus, corrida, física do caminhão, terreno e placas, chuva (opção *Drops* do menu Efeitos).
+- Nos testes do autor (Windows 10/11 de 64 bits), o jogo abre, roda a velocidade normal e permite entrar na corrida; menus, física do caminhão, terreno, placas e chuva (opção *Drops* do menu Efeitos) funcionaram. Não há garantia de que funcione em outros computadores.
 - Menu de opções com a tecla **F5**: tela (4:3 / esticada / pixel perfeito), efeitos CRT e scanlines
   (com e sem curvatura de monitor), suavização FXAA, filtro de texturas (anisotrópico) e antisserrilhamento do 3D.
 - Camada de apresentação em **DirectX 11** (experimental, opt-in): o jogo desenha numa superfície comum e cada quadro
@@ -49,6 +48,5 @@ Opções do build: `/regen` (refaz o C a partir do exe), `/32`, `/full`, `/ck` �
 
 ## Observações
 - Sempre que algo falha, `recomp_log.txt` traz o que aconteceu; as linhas `[dx11]` dizem se o DirectX 11 ligou.
-- O projeto foi desenvolvido e testado em Windows 10/11; o autor do código recompilado não tem vínculo com os
-  detentores dos direitos do jogo.
+- Projeto de fã, sem vínculo com os detentores dos direitos do jogo.
 - Licença do código deste repositório: ainda não definida.
