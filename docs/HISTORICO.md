@@ -150,3 +150,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v55
 - DX11: FXAA leve/normal/forte, nitidez (nenhuma/leve/forte) e escala bicubica (nitida ou Mitchell). Painel F5 em duas colunas.
+
+## v55b
+- Resolucao interna do 3D (experimental): 2x, 3x, 4K, 5x e 8K (5760x4320) no painel F5; vale na proxima corrida. Se a superficie grande nao abrir, volta ao original sozinho.
