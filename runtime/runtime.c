@@ -628,7 +628,8 @@ static void cap_flip(void) {
 static int g_hk[4]; static unsigned g_hk_n; static int g_hk_prev[4];
 static void hk_poll(void) { static const int K[4] = {0x74, 0x75, 0x76, 0x77}; for (int i = 0; i < 4; i++) { int d = (GetAsyncKeyState(K[i]) & 0x8000) != 0; if (d && !g_hk_prev[i]) { g_hk[i] = !g_hk[i]; fprintf(stderr, "[tecla] F%d %s\n", 5 + i, g_hk[i] ? "LIGADA" : "desligada"); } g_hk_prev[i] = d; } }
 /* ------------------------------------------------------------ opcoes do jogador (menu F5) */
-volatile int g_opt_filter, g_opt_aa, g_opt_disp, g_opt_dx, g_opt_dxmode, g_opt_fx, g_opt_dxaa;                 /* filtro 0..5, aa 0..1, tela 0..3 */
+volatile int g_opt_filter, g_opt_aa, g_opt_disp, g_opt_dx, g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_mcam, g_opt_mc_ih, g_opt_mc_iv, g_opt_mc_sw;
+volatile int g_overlay, g_panel_vis, g_have3d;   /* menus F1-F4/ESC abertos (estimado), painel F5 visivel, dispositivo 3D criado */                 /* filtro 0..5, aa 0..1, tela 0..3 */
 volatile int g_map_on; int g_map_dl, g_map_dt, g_map_dw, g_map_dh, g_map_ox, g_map_oy, g_map_gw, g_map_gh, g_map_wl, g_map_wt;
 static HWND g_gamewnd; static uint32_t g_primary; static int g_game_full = 1;
 static char g_opt_path[MAX_PATH];
@@ -639,6 +640,7 @@ static void opt_load(void) {
     g_opt_disp = (int)GetPrivateProfileIntA("OPCOES", "tela", 0, g_opt_path);
     if (g_opt_filter < 0 || g_opt_filter > 5) g_opt_filter = 0; if (g_opt_aa < 0 || g_opt_aa > 1) g_opt_aa = 0; g_opt_disp = 0;
     g_opt_dx = (int)GetPrivateProfileIntA("OPCOES", "dx11", 0, g_opt_path); g_opt_dxmode = (int)GetPrivateProfileIntA("OPCOES", "dxtela", 0, g_opt_path); g_opt_fx = (int)GetPrivateProfileIntA("OPCOES", "dxefeito", 0, g_opt_path); g_opt_dxaa = (int)GetPrivateProfileIntA("OPCOES", "dxaa", 0, g_opt_path);
+    g_opt_mcam = (int)GetPrivateProfileIntA("OPCOES", "mcam", 0, g_opt_path); g_opt_mc_ih = (int)GetPrivateProfileIntA("OPCOES", "mcam_ih", 0, g_opt_path) != 0; g_opt_mc_iv = (int)GetPrivateProfileIntA("OPCOES", "mcam_iv", 0, g_opt_path) != 0; g_opt_mc_sw = (int)GetPrivateProfileIntA("OPCOES", "mcam_sw", 0, g_opt_path) != 0; if (g_opt_mcam < 0 || g_opt_mcam > 2) g_opt_mcam = 0;
     if (g_opt_dxmode < 0 || g_opt_dxmode > 2) g_opt_dxmode = 0; if (g_opt_fx < 0 || g_opt_fx > 5) g_opt_fx = 0; if (g_opt_dxaa < 0 || g_opt_dxaa > 1) g_opt_dxaa = 0;
     if (g_opt_dx) { char st[32]; GetPrivateProfileStringA("OPCOES", "dx11_estado", "", st, sizeof st, g_opt_path);
         if (!strcmp(st, "iniciando")) { g_opt_dx = 0; WritePrivateProfileStringA("OPCOES", "dx11", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "dx11_estado", "falhou", g_opt_path); fprintf(stderr, "[dx11] a ultima vez com DirectX 11 nao terminou normalmente: desligado de novo (ligue no menu F5 para tentar)\n"); }
@@ -653,24 +655,27 @@ static void opt_save(void) {
     snprintf(b, sizeof b, "%d", g_opt_dx); WritePrivateProfileStringA("OPCOES", "dx11", b, g_opt_path);
     snprintf(b, sizeof b, "%d", g_opt_dxmode); WritePrivateProfileStringA("OPCOES", "dxtela", b, g_opt_path);
     snprintf(b, sizeof b, "%d", g_opt_fx); WritePrivateProfileStringA("OPCOES", "dxefeito", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_dxaa); WritePrivateProfileStringA("OPCOES", "dxaa", b, g_opt_path);
+    snprintf(b, sizeof b, "%d", g_opt_mcam); WritePrivateProfileStringA("OPCOES", "mcam", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_ih); WritePrivateProfileStringA("OPCOES", "mcam_ih", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_iv); WritePrivateProfileStringA("OPCOES", "mcam_iv", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_sw); WritePrivateProfileStringA("OPCOES", "mcam_sw", b, g_opt_path);
 }
-static HWND g_mw, g_cb[5], g_chk;
+static HWND g_mw, g_cb[6], g_chk, g_ck2[3];
 static const char *const L_TELA2[] = {"Proporcao original 4:3 (barras pretas)", "Esticada na tela toda", "Pixel perfeito (multiplo inteiro)"};
 static const char *const L_FX[] = {"Nenhum", "Scanlines (linhas de varredura)", "CRT com curvatura de monitor", "CRT com curvatura + scanlines", "CRT plano (sem curvatura)", "CRT plano + scanlines"};
+static const char *const L_MCAM[] = {"Desligada", "Com o botao direito do mouse pressionado", "Sempre durante a corrida"};
 static const char *const L_DXAA[] = {"Desligada", "FXAA (suaviza o serrilhado da imagem)"};
 static const char *const L_FILTRO[] = {"Original do jogo", "Linear (suave)", "Anisotropico 2x", "Anisotropico 4x", "Anisotropico 8x", "Anisotropico 16x"};
 static const char *const L_AA[] = {"Desligado", "Suavizar bordas (se o driver aceitar)"};
 static LRESULT CALLBACK opt_wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_COMMAND) {
         int id = LOWORD(w), ev = HIWORD(w);
-        if (ev == CBN_SELCHANGE && id >= 101 && id <= 105) {
+        if (ev == CBN_SELCHANGE && id >= 101 && id <= 106) {
             int sel = (int)SendMessageA(g_cb[id - 101], CB_GETCURSEL, 0, 0);
-            if (sel >= 0) { if (id == 101) g_opt_dxmode = sel; else if (id == 102) g_opt_fx = sel; else if (id == 103) g_opt_dxaa = sel; else if (id == 104) g_opt_filter = sel; else if (id == 105) g_opt_aa = sel; opt_save(); fprintf(stderr, "[opcoes] mudou: dxtela=%d efeito=%d dxaa=%d filtro=%d aa=%d\n", g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_filter, g_opt_aa); }
+            if (sel >= 0) { if (id == 101) g_opt_dxmode = sel; else if (id == 102) g_opt_fx = sel; else if (id == 103) g_opt_dxaa = sel; else if (id == 104) g_opt_filter = sel; else if (id == 105) g_opt_aa = sel; else if (id == 106) g_opt_mcam = sel; opt_save(); fprintf(stderr, "[opcoes] mudou: dxtela=%d efeito=%d dxaa=%d filtro=%d aa=%d\n", g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_filter, g_opt_aa); }
         } else if (id == 110) { g_opt_dx = (int)SendMessageA(g_chk, BM_GETCHECK, 0, 0) == BST_CHECKED; opt_save(); WritePrivateProfileStringA("OPCOES", "dx11_estado", "", g_opt_path); fprintf(stderr, "[opcoes] DirectX 11 %s (vale ao abrir o jogo de novo)\n", g_opt_dx ? "ligado" : "desligado"); }
-        else if (id == 120) ShowWindow(h, SW_HIDE);
+        else if (id >= 111 && id <= 113) { int v = (int)SendMessageA(g_ck2[id - 111], BM_GETCHECK, 0, 0) == BST_CHECKED; if (id == 111) g_opt_mc_ih = v; else if (id == 112) g_opt_mc_iv = v; else g_opt_mc_sw = v; opt_save(); fprintf(stderr, "[opcoes] camera mouse: inverter_h=%d inverter_v=%d trocar_eixos=%d\n", g_opt_mc_ih, g_opt_mc_iv, g_opt_mc_sw); }
+        else if (id == 120) { ShowWindow(h, SW_HIDE); g_panel_vis = 0; }
         return 0;
     }
-    if (m == WM_CLOSE) { ShowWindow(h, SW_HIDE); return 0; }
+    if (m == WM_CLOSE) { ShowWindow(h, SW_HIDE); g_panel_vis = 0; return 0; }
     if (m == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
     return DefWindowProcA(h, m, w, l);
 }
@@ -686,7 +691,7 @@ static DWORD WINAPI opt_thread(LPVOID unused) {
     HFONT f = (HFONT)GetStockObject(DEFAULT_GUI_FONT);
     WNDCLASSA wc; memset(&wc, 0, sizeof wc); wc.lpfnWndProc = opt_wndproc; wc.hInstance = GetModuleHandleA(NULL); wc.hCursor = LoadCursorA(NULL, IDC_ARROW);
     wc.hbrBackground = (HBRUSH)(intptr_t)(COLOR_BTNFACE + 1); wc.lpszClassName = "HTruckOpcoes"; RegisterClassA(&wc);
-    int W = 462, H = 500, sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
+    int W = 462, H = 580, sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
     g_mw = CreateWindowExA(WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, "HTruckOpcoes", "Opcoes (F5 abre/fecha)", WS_POPUP | WS_CAPTION, (sw - W) / 2, (sh - H) / 2, W, H, NULL, NULL, wc.hInstance, NULL);
     if (!g_mw) return 0;
     g_chk = CreateWindowExA(0, "BUTTON", "Usar DirectX 11 (vale ao abrir o jogo de novo)", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 14, 8, 420, 22, g_mw, (HMENU)(intptr_t)110, NULL, NULL); SendMessageA(g_chk, WM_SETFONT, (WPARAM)f, TRUE);
@@ -696,13 +701,21 @@ static DWORD WINAPI opt_thread(LPVOID unused) {
     opt_mk_combo(2, "Suavizacao da imagem (so com DirectX 11):", L_DXAA, 2, g_opt_dxaa, 160, f);
     opt_mk_combo(3, "Filtro de texturas 3D (anisotropico):", L_FILTRO, 6, g_opt_filter, 220, f);
     opt_mk_combo(4, "Antisserrilhamento do 3D (se o driver aceitar):", L_AA, 2, g_opt_aa, 280, f);
-    HWND b = CreateWindowExA(0, "BUTTON", "Fechar", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 340, 366, 94, 28, g_mw, (HMENU)(intptr_t)120, NULL, NULL); SendMessageA(b, WM_SETFONT, (WPARAM)f, TRUE);
-    HWND n = CreateWindowExA(0, "STATIC", "As escolhas ficam salvas em recomp_opcoes.ini. Se o DirectX 11 der problema, desmarque a caixa e abra o jogo de novo.", WS_CHILD | WS_VISIBLE, 14, 370, 320, 60, g_mw, NULL, NULL, NULL); SendMessageA(n, WM_SETFONT, (WPARAM)f, TRUE);
+    opt_mk_combo(5, "Camera pelo mouse - vista de terceira pessoa (experimental):", L_MCAM, 3, g_opt_mcam, 340, f);
+    { static const char *const T[3] = {"Inverter esquerda/direita", "Inverter cima/baixo", "Trocar os eixos (se mexer na direcao errada)"}; const int V[3] = {0, 0, 0};
+      for (int k = 0; k < 3; k++) { g_ck2[k] = CreateWindowExA(0, "BUTTON", T[k], WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 14, 398 + 22 * k, 420, 20, g_mw, (HMENU)(intptr_t)(111 + k), NULL, NULL); SendMessageA(g_ck2[k], WM_SETFONT, (WPARAM)f, TRUE); (void)V; }
+      SendMessageA(g_ck2[0], BM_SETCHECK, g_opt_mc_ih ? BST_CHECKED : BST_UNCHECKED, 0); SendMessageA(g_ck2[1], BM_SETCHECK, g_opt_mc_iv ? BST_CHECKED : BST_UNCHECKED, 0); SendMessageA(g_ck2[2], BM_SETCHECK, g_opt_mc_sw ? BST_CHECKED : BST_UNCHECKED, 0); }
+    HWND b = CreateWindowExA(0, "BUTTON", "Fechar", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 340, 476, 94, 28, g_mw, (HMENU)(intptr_t)120, NULL, NULL); SendMessageA(b, WM_SETFONT, (WPARAM)f, TRUE);
+    HWND n = CreateWindowExA(0, "STATIC", "As escolhas ficam salvas em recomp_opcoes.ini. Se o DirectX 11 der problema, desmarque a caixa e abra o jogo de novo.", WS_CHILD | WS_VISIBLE, 14, 480, 320, 60, g_mw, NULL, NULL, NULL); SendMessageA(n, WM_SETFONT, (WPARAM)f, TRUE);
     int prev = 0;
     for (;;) {
         MSG msg; while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageA(&msg); }
+        { static int pk[5]; static const int K[5] = {VK_F1, VK_F2, VK_F3, VK_F4, VK_ESCAPE}; static int last3d;
+          int fg = g_gamewnd && GetForegroundWindow() == g_gamewnd;
+          for (int i = 0; i < 5; i++) { int dn = (GetAsyncKeyState(K[i]) & 0x8000) != 0; if (dn && !pk[i] && fg) { g_overlay = !g_overlay; fprintf(stderr, "[efeitos] menu aberto (estimado pela tecla): %d\n", g_overlay); } pk[i] = dn; }
+          if (g_have3d != last3d) { last3d = g_have3d; g_overlay = 0; } }
         int d = (GetAsyncKeyState(VK_F5) & 0x8000) != 0;
-        if (d && !prev) { if (IsWindowVisible(g_mw)) ShowWindow(g_mw, SW_HIDE); else { { RECT r; int cx = GetSystemMetrics(SM_CXSCREEN) / 2, cy = GetSystemMetrics(SM_CYSCREEN) / 2; if (g_gamewnd && IsWindow(g_gamewnd) && GetWindowRect(g_gamewnd, &r) && r.right - r.left > 100) { HMONITOR mo = MonitorFromWindow(g_gamewnd, MONITOR_DEFAULTTONEAREST); MONITORINFO mi; memset(&mi, 0, sizeof mi); mi.cbSize = sizeof mi; if (GetMonitorInfoA(mo, &mi)) { cx = (mi.rcMonitor.left + mi.rcMonitor.right) / 2; cy = (mi.rcMonitor.top + mi.rcMonitor.bottom) / 2; } } SetWindowPos(g_mw, HWND_TOPMOST, cx - W / 2, cy - H / 2, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE); ShowWindow(g_mw, SW_SHOWNOACTIVATE); } } }
+        if (d && !prev) { if (IsWindowVisible(g_mw)) { ShowWindow(g_mw, SW_HIDE); g_panel_vis = 0; } else { { RECT r; int cx = GetSystemMetrics(SM_CXSCREEN) / 2, cy = GetSystemMetrics(SM_CYSCREEN) / 2; if (g_gamewnd && IsWindow(g_gamewnd) && GetWindowRect(g_gamewnd, &r) && r.right - r.left > 100) { HMONITOR mo = MonitorFromWindow(g_gamewnd, MONITOR_DEFAULTTONEAREST); MONITORINFO mi; memset(&mi, 0, sizeof mi); mi.cbSize = sizeof mi; if (GetMonitorInfoA(mo, &mi)) { cx = (mi.rcMonitor.left + mi.rcMonitor.right) / 2; cy = (mi.rcMonitor.top + mi.rcMonitor.bottom) / 2; } } SetWindowPos(g_mw, HWND_TOPMOST, cx - W / 2, cy - H / 2, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE); ShowWindow(g_mw, SW_SHOWNOACTIVATE); g_panel_vis = 1; } } }
         prev = d;
         MsgWaitForMultipleObjects(0, NULL, FALSE, 30, QS_ALLINPUT);
     }
@@ -792,6 +805,7 @@ static void dx_present(int sync) {
     if (!g_dx_on || !g_dx_surf) return;
     unsigned long long now = GetTickCount64(); if (!sync && now - g_dx_last < 8) return; g_dx_last = now;
     static int dn; int dlog = g_dx_nfr == 0 && dn++ < 6;
+    { static int l3; if (l3 != g_dx_3d) { l3 = g_dx_3d; g_overlay = 0; } }
     sw_flush();
     uint8_t d[128]; memset(d, 0, sizeof d); *(uint32_t *)d = 124;
     uint32_t lr = com_call(g_dx_surf, 25, 0, (uint32_t)(uintptr_t)d, 0x11, 0);
@@ -829,7 +843,7 @@ static void dx_present(int sync) {
             }
         }
       } }
-    int fok = dx11_frame(g_dx_buf, (int)w, (int)h, g_opt_dxmode, g_opt_fx | (g_opt_dxaa << 8), sync, &rx, &ry, &rw, &rh);
+    int fok = dx11_frame(g_dx_buf, (int)w, (int)h, g_opt_dxmode, (g_dx_3d && !g_overlay) ? (g_opt_fx | (g_opt_dxaa << 8)) : 0, sync, &rx, &ry, &rw, &rh);
     if (dlog) fprintf(stderr, "[dx11] diag dx11_frame=%d\n", fok);
     if (fok) {
         RECT wr; if (g_gamewnd && GetWindowRect(g_gamewnd, &wr)) { g_map_wl = wr.left; g_map_wt = wr.top; g_map_dl = wr.left + rx; g_map_dt = wr.top + ry; g_map_dw = rw; g_map_dh = rh; g_map_ox = 0; g_map_oy = 0; g_map_gw = (int)w; g_map_gh = (int)h; g_map_on = 1; }
@@ -934,6 +948,32 @@ static uint32_t dx_post(const FnC *fc, const uint32_t *args, uint32_t r) {
     if (fc->idx == 5 && !g_dx_3d && g_dx_surf && args[0] == g_dx_surf && r == 0) dx_present(0);       /* Blt para a "tela" (so nos menus) */
     return r;
 }
+/* camera pelo mouse (experimental): o movimento do mouse vira as teclas Home/End/Del/PgDn que o jogo consulta com GetKeyState */
+uint32_t mc_key(int vk, short real) {
+    static unsigned long long ex[4], lastpoll; static int armed; static const int KK[4] = {0x24, 0x23, 0x2E, 0x22};   /* Home End Del PgDn */
+    int mode = g_opt_mcam;
+    if (!mode) { armed = 0; return (uint32_t)(int)real; }
+    unsigned long long now = GetTickCount64();
+    if (now - lastpoll >= 8) {
+        lastpoll = now; HWND hw = g_gamewnd;
+        int act = hw && IsWindow(hw) && GetForegroundWindow() == hw && !g_panel_vis && !g_overlay && (g_have3d || g_dx_3d);
+        if (act && mode == 1) act = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+        if (act) {
+            RECT cr; POINT c, p; GetClientRect(hw, &cr); c.x = (cr.left + cr.right) / 2; c.y = (cr.top + cr.bottom) / 2; ClientToScreen(hw, &c); GetCursorPos(&p);
+            if (!armed) { armed = 1; SetCursorPos(c.x, c.y); }
+            else {
+                int dx = p.x - c.x, dy = p.y - c.y; if (dx || dy) SetCursorPos(c.x, c.y);
+                const int th = 2; int k;
+                /* pares de teclas: horizontal = Home(esq)/End(dir); vertical = Del(cima)/PgDn(baixo); "trocar eixos" inverte os pares */
+                int h0 = g_opt_mc_sw ? 2 : 0, v0 = g_opt_mc_sw ? 0 : 2;
+                if (dx > th) { k = h0 + (g_opt_mc_ih ? 0 : 1); ex[k] = now + 70; } else if (dx < -th) { k = h0 + (g_opt_mc_ih ? 1 : 0); ex[k] = now + 70; }
+                if (dy > th) { k = v0 + (g_opt_mc_iv ? 0 : 1); ex[k] = now + 70; } else if (dy < -th) { k = v0 + (g_opt_mc_iv ? 1 : 0); ex[k] = now + 70; }
+            }
+        } else armed = 0;
+    }
+    for (int i = 0; i < 4; i++) if (vk == KK[i] && now < ex[i]) return (uint32_t)(int)(short)(real | (short)0x8000);
+    return (uint32_t)(int)real;
+}
 /* ------------------------------------------------------------ mapa de uso do DirectDraw/Direct3D (para o futuro renderizador DX11) */
 typedef struct { uint32_t d1; uint16_t d2, d3; uint8_t d4[8]; const char *nm; } GuidN;
 static const GuidN k_guids[] = {
@@ -971,7 +1011,7 @@ static void if_set(uint32_t outp, const char *nm) {
     uint32_t obj = M32(outp); if (obj < 0x10000 || IsBadReadPtr((void *)(uintptr_t)obj, 4)) return;
     uint32_t vt = M32(obj);
     for (int i = 0; i < g_nifn; i++) if (g_ifn[i].vt == vt) { if (!strcmp(g_ifn[i].nm, "?") ) snprintf(g_ifn[i].nm, sizeof g_ifn[i].nm, "%s", nm); return; }
-    if (g_nifn < 256) { g_ifn[g_nifn].vt = vt; snprintf(g_ifn[g_nifn].nm, sizeof g_ifn[g_nifn].nm, "%s", nm); g_nifn++; fprintf(stderr, "[api] objeto novo: %s (vtable %x)\n", nm, vt); }
+    if (g_nifn < 256) { g_ifn[g_nifn].vt = vt; snprintf(g_ifn[g_nifn].nm, sizeof g_ifn[g_nifn].nm, "%s", nm); g_nifn++; fprintf(stderr, "[api] objeto novo: %s (vtable %x)\n", nm, vt); if (!strcmp(nm, "IDirect3DDevice3")) g_have3d = 1; }
 }
 static const char *const N_UNK[] = {"QueryInterface", "AddRef", "Release"};
 static const char *const N_DD[] = {"Compact", "CreateClipper", "CreatePalette", "CreateSurface", "DuplicateSurface", "EnumDisplayModes", "EnumSurfaces", "FlipToGDISurface", "GetCaps", "GetDisplayMode", "GetFourCCCodes", "GetGDISurface", "GetMonitorFrequency", "GetScanLine", "GetVerticalBlankStatus", "Initialize", "RestoreDisplayMode", "SetCooperativeLevel", "SetDisplayMode", "WaitForVerticalBlank", "GetAvailableVidMem", "GetSurfaceFromDC", "RestoreAllSurfaces", "TestCooperativeLevel", "GetDeviceIdentifier"};
@@ -1302,7 +1342,7 @@ int main(int argc, char **argv) {
     if (!getenv("HT_CHILD")) return parent_launch(argc, argv);
 #endif
 #if defined(_WIN32) && defined(__i386__)
-    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v49 iniciado\n"); fflush(stderr);
+    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v51 iniciado\n"); fflush(stderr);
 #endif
 #if defined(_WIN32) && defined(__i386__)
     opt_init();

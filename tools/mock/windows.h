@@ -68,7 +68,7 @@ char *_strdup(const char*); int _stricmp(const char*,const char*);
 #define PAGE_EXECUTE_READWRITE 0x40
 #define INFINITE 0xFFFFFFFFu
 #define TRUE 1
-typedef struct { DWORD cb; } STARTUPINFOA;
+typedef struct { DWORD cb; LPSTR a, b, c; DWORD d[8]; WORD e, f; void *g; HANDLE hStdInput, hStdOutput, hStdError; DWORD dwFlags; } STARTUPINFOA;
 typedef struct { HANDLE hProcess; HANDLE hThread; } PROCESS_INFORMATION;
 int CreateProcessA(LPCSTR, char*, void*, void*, int, DWORD, void*, LPCSTR, STARTUPINFOA*, PROCESS_INFORMATION*);
 LPCSTR GetCommandLineA(void); int SetEnvironmentVariableA(LPCSTR, LPCSTR); DWORD GetEnvironmentVariableA(LPCSTR, char*, DWORD);
@@ -97,3 +97,122 @@ void *SetUnhandledExceptionFilter(PTOP_LEVEL_EXCEPTION_FILTER);
 int GetModuleHandleExA(DWORD, LPCSTR, HMODULE*); DWORD GetModuleFileNameA(HMODULE, char*, DWORD);
 #endif
 int IsBadReadPtr(const void*, unsigned long);
+
+unsigned timeBeginPeriod(unsigned);
+
+typedef union { struct { unsigned LowPart; int HighPart; }; long long QuadPart; } LARGE_INTEGER;
+int QueryPerformanceCounter(LARGE_INTEGER*); int QueryPerformanceFrequency(LARGE_INTEGER*);
+typedef void *HDC; typedef void *HBITMAP; typedef void *HGDIOBJ;
+typedef struct { unsigned biSize; int biWidth, biHeight; unsigned short biPlanes, biBitCount; unsigned biCompression, biSizeImage; int biXPelsPerMeter, biYPelsPerMeter; unsigned biClrUsed, biClrImportant; } BITMAPINFOHEADER;
+typedef struct { BITMAPINFOHEADER bmiHeader; } BITMAPINFO;
+HDC GetDC(void*); HDC CreateCompatibleDC(HDC); HBITMAP CreateCompatibleBitmap(HDC,int,int); HGDIOBJ SelectObject(HDC,HGDIOBJ);
+int BitBlt(HDC,int,int,int,int,HDC,int,int,unsigned); int GetDIBits(HDC,HBITMAP,unsigned,unsigned,void*,BITMAPINFO*,unsigned);
+int DeleteObject(HGDIOBJ); int DeleteDC(HDC); int ReleaseDC(void*,HDC); int CreateDirectoryA(const char*,void*);
+/* v30 extras (mock) */
+#ifndef MOCK_V30
+#define MOCK_V30
+#define INVALID_FILE_ATTRIBUTES ((DWORD)-1)
+#define FALSE 0
+#define TRUE 1
+typedef struct { DWORD cbSize; RECT rcMonitor, rcWork; DWORD dwFlags; } MONITORINFO; typedef void *HFONT, *HMONITOR, *HGDIOBJ;
+#define LOWORD(l) ((WORD)((l) & 0xffff))
+#define HIWORD(l) ((WORD)(((l) >> 16) & 0xffff))
+#define MAKELONG(a,b) ((LONG)(((WORD)(a)) | ((DWORD)((WORD)(b))) << 16))
+#define WM_COMMAND 0x111
+#define WM_CLOSE 0x10
+#define WM_MOUSEACTIVATE 0x21
+#define WM_SETFONT 0x30
+#define MA_NOACTIVATE 3
+#define CBN_SELCHANGE 1
+#define CB_GETCURSEL 0x147
+#define CB_ADDSTRING 0x143
+#define CB_SETCURSEL 0x14e
+#define SW_HIDE 0
+#define SW_SHOWNOACTIVATE 4
+#define WS_CHILD 0x40000000
+#define WS_VISIBLE 0x10000000
+#define WS_POPUP 0x80000000u
+#define WS_CAPTION 0xC00000
+#define WS_VSCROLL 0x200000
+#define CBS_DROPDOWNLIST 3
+#define BS_PUSHBUTTON 0
+#define WS_EX_TOPMOST 8
+#define WS_EX_NOACTIVATE 0x8000000
+#define WS_EX_TOOLWINDOW 0x80
+#define DEFAULT_GUI_FONT 17
+#define BLACK_BRUSH 4
+#define COLOR_BTNFACE 15
+#define IDC_ARROW ((LPCSTR)32512)
+#define VK_F5 0x74
+#define PM_REMOVE 1
+#define QS_ALLINPUT 0x4ff
+#define SM_CXSCREEN 0
+#define SM_CYSCREEN 1
+#define GCL_HBRBACKGROUND (-10)
+#define GWL_STYLE (-16)
+#define HWND_TOP ((HWND)0)
+#define HWND_TOPMOST ((HWND)-1)
+#define SWP_NOMOVE 2
+#define SWP_NOSIZE 1
+#define SWP_NOACTIVATE 0x10
+#define SWP_FRAMECHANGED 0x20
+#define SWP_SHOWWINDOW 0x40
+#define MONITOR_DEFAULTTONEAREST 2
+HWND CreateWindowExA(DWORD, LPCSTR, LPCSTR, DWORD, int, int, int, int, HWND, HMENU, HINSTANCE, LPVOID);
+LRESULT SendMessageA(HWND, UINT, WPARAM, LPARAM); BOOL ShowWindow(HWND, int); BOOL IsWindowVisible(HWND); BOOL IsWindow(HWND);
+BOOL SetWindowPos(HWND, HWND, int, int, int, int, UINT); HGDIOBJ GetStockObject(int); LONG SetClassLongA(HWND, int, LONG);
+BOOL InvalidateRect(HWND, const RECT *, BOOL); BOOL UpdateWindow(HWND); BOOL GetWindowRect(HWND, RECT *); int GetSystemMetrics(int);
+BOOL GetMonitorInfoA(HMONITOR, MONITORINFO *); HMONITOR MonitorFromWindow(HWND, DWORD); HCURSOR LoadCursorA(HINSTANCE, LPCSTR);
+UINT GetPrivateProfileIntA(LPCSTR, LPCSTR, int, LPCSTR); BOOL WritePrivateProfileStringA(LPCSTR, LPCSTR, LPCSTR, LPCSTR);
+DWORD GetModuleFileNameA(HMODULE, LPSTR, DWORD); short GetAsyncKeyState(int); unsigned long long GetTickCount64(void); DWORD GetFileAttributesA(LPCSTR);
+DWORD MsgWaitForMultipleObjects(DWORD, const HANDLE *, BOOL, DWORD, DWORD);
+BOOL GetCursorPos(POINT *); BOOL SetCursorPos(int, int); int IsBadReadPtr(const void *, size_t);
+#endif
+#ifndef MOCK_L
+#define MOCK_L
+#define CREATE_NO_WINDOW 0x08000000
+typedef void *HKEY; typedef unsigned char BYTE; typedef struct { DWORD nLength; LPVOID lpSecurityDescriptor; BOOL bInheritHandle; } SECURITY_ATTRIBUTES;
+#define HKEY_CURRENT_USER ((HKEY)0x80000001) 
+#define KEY_SET_VALUE 2
+#define ERROR_SUCCESS 0
+#define REG_SZ 1
+#define MB_OK 0
+#define MB_ICONERROR 0x10
+#define STARTF_USESTDHANDLES 0x100
+#define STD_INPUT_HANDLE ((DWORD)-10)
+#define GENERIC_WRITE 0x40000000
+#define FILE_SHARE_READ 1
+#define CREATE_ALWAYS 2
+#define FILE_ATTRIBUTE_NORMAL 0x80
+#define INVALID_HANDLE_VALUE ((HANDLE)-1)
+long RegCreateKeyExA(HKEY, LPCSTR, DWORD, LPSTR, DWORD, DWORD, void *, HKEY *, DWORD *); long RegSetValueExA(HKEY, LPCSTR, DWORD, DWORD, const BYTE *, DWORD); long RegCloseKey(HKEY);
+int MessageBoxA(HWND, LPCSTR, LPCSTR, UINT); HANDLE CreateFileA(LPCSTR, DWORD, DWORD, SECURITY_ATTRIBUTES *, DWORD, DWORD, HANDLE); HANDLE GetStdHandle(DWORD);
+BOOL CreateProcessA(LPCSTR, LPSTR, void *, void *, BOOL, DWORD, void *, LPCSTR, STARTUPINFOA *, PROCESS_INFORMATION *);
+#define WINAPI
+typedef struct { DWORD dwFileAttributes; DWORD a[6]; DWORD nFileSizeHigh, nFileSizeLow; } WIN32_FILE_ATTRIBUTE_DATA;
+enum { GetFileExInfoStandard };
+BOOL GetFileAttributesExA(const char*, int, void*);
+#define BM_GETCHECK 0xF0
+#define BM_SETCHECK 0xF1
+#define BST_CHECKED 1
+#define BST_UNCHECKED 0
+#define BS_AUTOCHECKBOX 3
+#endif
+#ifndef MOCK_TLH
+#define MOCK_TLH
+#endif
+#define MB_ICONWARNING 0x30
+#define MB_TOPMOST 0x40000
+#define MB_SETFOREGROUND 0x10000
+#define PROCESS_TERMINATE 1
+#define WS_EX_WINDOWEDGE 0x100
+#define WS_EX_CLIENTEDGE 0x200
+#define WS_EX_DLGMODALFRAME 1
+#define WS_EX_STATICEDGE 0x20000
+#define GWL_EXSTYLE (-20)
+#define SWP_NOZORDER 4
+#define VK_F1 0x70
+#define VK_F2 0x71
+#define VK_F3 0x72
+#define VK_F4 0x73
+#define VK_ESCAPE 0x1B

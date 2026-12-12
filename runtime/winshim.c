@@ -620,6 +620,8 @@ static void msg_from_guest(MSG *m, uint32_t g) {
     m->hwnd = (HWND)(intptr_t)(int32_t)M32(g); m->message = M32(g + 4); m->wParam = (WPARAM)M32(g + 8);
     m->lParam = (LPARAM)(intptr_t)(int32_t)M32(g + 12); m->time = M32(g + 16); m->pt.x = (LONG)M32(g + 20); m->pt.y = (LONG)M32(g + 24);
 }
+extern uint32_t mc_key(int vk, short real);
+SHIM(GetKeyState) { return mc_key((int)a[0], GetKeyState((int)a[0])); }
 SHIM(GetCursorPos) { POINT p; BOOL r = GetCursorPos(&p); if (r) { map_pt_screen(&p); M32(a[0]) = (uint32_t)p.x; M32(a[0] + 4) = (uint32_t)p.y; } return (uint32_t)r; }
 SHIM(SetCursorPos) {
     int x = (int)a[0], y = (int)a[1];
@@ -788,7 +790,7 @@ static const Custom g_custom[] = {
     {"GetProcAddress", 2, sh_GetProcAddress}, {"GetModuleFileNameA", 3, sh_GetModuleFileNameA},
     {"InitializeCriticalSection", 1, sh_CsNop}, {"DeleteCriticalSection", 1, sh_CsNop}, {"EnterCriticalSection", 1, sh_CsNop}, {"LeaveCriticalSection", 1, sh_CsNop},
     {"RegCreateKeyExA", 9, sh_RegCreateKeyExA}, {"RegOpenKeyExA", 5, sh_RegOpenKeyExA},
-    {"RegisterClassA", 1, sh_RegisterClassA}, {"GetMessageA", 4, sh_GetMessageA}, {"PeekMessageA", 5, sh_PeekMessageA}, {"GetCursorPos", 1, sh_GetCursorPos}, {"SetCursorPos", 2, sh_SetCursorPos},
+    {"RegisterClassA", 1, sh_RegisterClassA}, {"GetMessageA", 4, sh_GetMessageA}, {"PeekMessageA", 5, sh_PeekMessageA}, {"GetCursorPos", 1, sh_GetCursorPos}, {"GetKeyState", 1, sh_GetKeyState}, {"SetCursorPos", 2, sh_SetCursorPos},
     {"DispatchMessageA", 1, sh_DispatchMessageA}, {"TranslateMessage", 1, sh_TranslateMessage}, {"TranslateAcceleratorA", 3, sh_TranslateAcceleratorA},
     {"IsDialogMessageA", 2, sh_IsDialogMessageA}, {"DefWindowProcA", 4, sh_DefWindowProcA}, {"CallWindowProcA", 5, sh_CallWindowProcA},
     {"SetWindowLongA", 3, sh_SetWindowLongA}, {"GetWindowLongA", 2, sh_GetWindowLongA}, {"BeginPaint", 2, sh_BeginPaint}, {"EndPaint", 2, sh_EndPaint},

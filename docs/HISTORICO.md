@@ -133,3 +133,7 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v50
 - EMPACOTAR.bat leva o recomp_opcoes.ini (opcoes do F5, incluindo DirectX 11) para o pacote e avisa se o htruck_recomp.exe esta mais antigo que o codigo.
+
+## v51
+- DX11: efeitos (CRT, scanlines, FXAA) so no jogo; desligados nos menus e (estimado pelas teclas F1-F4/ESC) nos menus da corrida.
+- Camera pelo mouse (experimental, F5): o movimento do mouse vira as teclas Home/End/Del/PgDn que o jogo usa para a camera de perseguicao. Modos: desligada / com botao direito / sempre. Opcoes para inverter eixos.
