@@ -967,7 +967,9 @@ static int tx_pre(const FnC *fc, uint32_t *args, uint32_t *r, uint32_t *popped) 
     if (fc->idx == 25 && args[2] > 0x10000 && !IsBadReadPtr((void *)(uintptr_t)args[2], 124)) {   /* Lock: o jogo recebe um buffer do tamanho original */
         TX *t = tx_find(args[0]); if (!t) return 0;
         uint32_t rr = com_call(args[0], 25, args[1], args[2], args[3], args[4]); *r = rr; *popped = 20; if (rr != 0) return 1;
-        uint32_t d = args[2]; t->rptr = M32(d + 36); t->rpitch = M32(d + 16);
+        uint32_t d = args[2];
+        if ((int)M32(d + 12) != t->w0 * t->k || (int)M32(d + 8) != t->h0 * t->k || M32(d + 84) != 16) { fprintf(stderr, "[texturas] entrada antiga descartada (superficie %x mudou)\n", t->surf); tx_forget(t->surf); return 1; }   /* o endereco foi reaproveitado por outro objeto */
+        t->rptr = M32(d + 36); t->rpitch = M32(d + 16);
         if (!t->shadow) t->shadow = (uint8_t *)calloc((size_t)t->w0 * t->h0, 2);
         if (!t->shadow || !t->rptr) { M32(d + 8) = (uint32_t)(t->h0 * t->k); return 1; }
         M32(d + 36) = (uint32_t)(uintptr_t)t->shadow; M32(d + 16) = (uint32_t)(t->w0 * 2); M32(d + 8) = (uint32_t)t->h0; M32(d + 12) = (uint32_t)t->w0;
@@ -978,18 +980,19 @@ static int tx_pre(const FnC *fc, uint32_t *args, uint32_t *r, uint32_t *popped) 
         tx_upscale(t, t->shadow, (uint8_t *)(uintptr_t)t->rptr, t->rpitch, t->mk);
         t->rptr = 0;
         *r = com_call(args[0], 32, args[1], 0, 0, 0); *popped = 8;
-        { static int nn; if (nn++ < 3) fprintf(stderr, "[texturas] textura %dx%d ampliada %dx para %dx%d\\n", t->w0, t->h0, t->k, t->w0 * t->k, t->h0 * t->k); }
+        { static int nn; if (nn++ < 3) fprintf(stderr, "[texturas] textura %dx%d ampliada %dx para %dx%d\n", t->w0, t->h0, t->k, t->w0 * t->k, t->h0 * t->k); }
         return 1;
     }
     return 0;
 }
 static void tx_post(const FnC *fc, const uint32_t *args, uint32_t r) {
+    if (fc && !fc->d3d && fc->idx == 6 && r == 0 && g_ntx && args[2] > 0x10000 && !IsBadReadPtr((void *)(uintptr_t)args[2], 4)) tx_forget(M32(args[2]));   /* objeto novo neste endereco: a entrada antiga (se houver) e lixo */
     if (!fc || fc->d3d || fc->idx != 6 || !g_txp.valid) return;
     g_txp.valid = 0; uint32_t d = args[1];
     if (r != 0) { M32(d + 12) = (uint32_t)g_txp.w0; M32(d + 8) = (uint32_t)g_txp.h0; return; }
     uint32_t o = M32(args[2]); if (o < 0x10000 || g_ntx >= 4096) return;
     TX *t = &g_tx[g_ntx++]; memset(t, 0, sizeof *t); t->surf = o; t->w0 = g_txp.w0; t->h0 = g_txp.h0; t->k = g_txp.k; memcpy(t->mk, g_txp.mk, sizeof t->mk);
-    static int first; if (!first) { first = 1; WritePrivateProfileStringA("OPCOES", "tex_estado", "iniciando", g_opt_path); fprintf(stderr, "[texturas] ampliacao ativa (%dx)\\n", g_txp.k); }
+    static int first; if (!first) { first = 1; WritePrivateProfileStringA("OPCOES", "tex_estado", "iniciando", g_opt_path); fprintf(stderr, "[texturas] ampliacao ativa (%dx)\n", g_txp.k); }
 }
 static int dx_pre(const FnC *fc, uint32_t *args, uint32_t *r, uint32_t *popped) {
     if (tx_pre(fc, args, r, popped)) return 1;
@@ -1501,7 +1504,7 @@ int main(int argc, char **argv) {
     if (!getenv("HT_CHILD")) return parent_launch(argc, argv);
 #endif
 #if defined(_WIN32) && defined(__i386__)
-    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v56 iniciado\n"); fflush(stderr);
+    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v56b iniciado\n"); fflush(stderr);
 #endif
 #if defined(_WIN32) && defined(__i386__)
     opt_init();

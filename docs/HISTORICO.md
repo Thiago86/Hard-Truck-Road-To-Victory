@@ -171,3 +171,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v56
 - Texturas em alta resolucao (experimental): o jogo cria texturas 2x ou 4x maiores e a imagem original e ampliada (Catmull-Rom, com cuidado na chave de cor) quando o jogo termina de escreve-la. Opcao no F5; estado "tex_estado" desliga sozinha se o jogo travar.
+
+## v56b
+- Texturas ampliadas: descarta entradas antigas quando o endereco de uma superficie e reaproveitado (suspeita da falha ao sair da corrida) e valida o tamanho no Lock; corrige quebra de linha nas mensagens do log.
