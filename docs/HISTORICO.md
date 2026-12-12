@@ -159,3 +159,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v55d
 - Painel F5 avisa que a resolucao interna so vale ao criar a tela da corrida.
+
+## v55e
+- Removida a opcao de resolucao interna (o DirectDraw antigo recusou a tela 3D ampliada). FXAA, nitidez e escala bicubica continuam.
