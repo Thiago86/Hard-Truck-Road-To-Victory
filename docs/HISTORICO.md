@@ -165,3 +165,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v55f
 - Camera pelo mouse: tecla segurada por pelo menos 32 ms e repetida (como o auto-repeat do teclado), e log "[camera] estado" para diagnostico na corrida.
+
+## v55g
+- FXAA so leve; velocidade da camera pelo mouse (lenta..muito rapida, padrao rapida) no painel F5.
