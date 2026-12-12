@@ -32,7 +32,7 @@ Your choices are saved in `recomp_opcoes.ini`, next to the executable.
 | 3D anti-aliasing | If the driver supports it |
 
 ## Which game version
-Tested with the **American (US) release** on CD/ISO (as reported by the author). The `HTruck.exe` in that release is identified by:
+Tested with the **English-language release** on CD/ISO (as reported by the author). The `HTruck.exe` in that release is identified by:
 
 | | |
 |---|---|
@@ -42,7 +42,7 @@ Tested with the **American (US) release** on CD/ISO (as reported by the author).
 | Build date | 1999-04-06 |
 | Version string | v 1.6.2 (03.19.99) |
 
-Other releases (Russian, European, demo or "lite") have a different `HTruck.exe` and are **not supported**. You can check yours with `certutil -hashfile HTruck.exe SHA1` on Windows.
+Other releases (Russian, other languages, demo or "lite") have a different `HTruck.exe` and are **not supported**. You can check yours with `certutil -hashfile HTruck.exe SHA1` on Windows.
 
 ## Build and play
 Requirements: Windows, **32-bit MinGW** (gcc with `-m32`, e.g. winlibs "Win32" or `mingw-w64-i686-toolchain` on MSYS2),
@@ -84,7 +84,7 @@ Pressione **`F5`** durante o jogo (nos menus ou na corrida) para abrir ou fechar
 As escolhas ficam salvas em `recomp_opcoes.ini`, ao lado do executável. As opções são as da tabela acima.
 
 ### Versão do jogo
-Testado com a **versão americana (EUA)** em CD/ISO (informado pelo autor). O `HTruck.exe` dessa versão tem tamanho 1.864.704 bytes e SHA-1 `4ff72b4e67d56d2d68f2244b26d5bdbda388c517` (dados completos na tabela acima). Outras versões (russa, europeia, demo ou "lite") têm outro `HTruck.exe` e **não são suportadas**. Para conferir o seu no Windows: `certutil -hashfile HTruck.exe SHA1`.
+Testado com a **versão do disco em inglês** (CD/ISO), informado pelo autor. O `HTruck.exe` dessa versão tem tamanho 1.864.704 bytes e SHA-1 `4ff72b4e67d56d2d68f2244b26d5bdbda388c517` (dados completos na tabela acima). Outras versões (russa, de outros idiomas, demo ou "lite") têm outro `HTruck.exe` e **não são suportadas**. Para conferir o seu no Windows: `certutil -hashfile HTruck.exe SHA1`.
 
 ### Como compilar e jogar
 Requisitos: Windows, **MinGW de 32 bits** (gcc com `-m32`), Python 3 e `objdump`.
