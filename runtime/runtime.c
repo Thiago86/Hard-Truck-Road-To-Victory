@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
+#include <math.h>
 
 TLS Reg eax, ecx, edx, ebx, esp, ebp, esi, edi;
 TLS uint8_t CF, ZF, SF, OF, PF, AF, DF;
@@ -628,7 +629,7 @@ static void cap_flip(void) {
 static int g_hk[4]; static unsigned g_hk_n; static int g_hk_prev[4];
 static void hk_poll(void) { static const int K[4] = {0x74, 0x75, 0x76, 0x77}; for (int i = 0; i < 4; i++) { int d = (GetAsyncKeyState(K[i]) & 0x8000) != 0; if (d && !g_hk_prev[i]) { g_hk[i] = !g_hk[i]; fprintf(stderr, "[tecla] F%d %s\n", 5 + i, g_hk[i] ? "LIGADA" : "desligada"); } g_hk_prev[i] = d; } }
 /* ------------------------------------------------------------ opcoes do jogador (menu F5) */
-volatile int g_opt_filter, g_opt_aa, g_opt_disp, g_opt_dx, g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_mcam, g_opt_mc_ih, g_opt_mc_iv, g_opt_mc_sw, g_opt_dxsh, g_opt_dxsc, g_opt_res, g_opt_mcv;
+volatile int g_opt_filter, g_opt_aa, g_opt_disp, g_opt_dx, g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_mcam, g_opt_mc_ih, g_opt_mc_iv, g_opt_mc_sw, g_opt_dxsh, g_opt_dxsc, g_opt_res, g_opt_mcv, g_opt_tex;
 volatile int g_overlay, g_panel_vis, g_have3d; volatile unsigned g_frame_draws;   /* menus F1-F4/ESC abertos (estimado), painel F5 visivel, dispositivo 3D criado */                 /* filtro 0..5, aa 0..1, tela 0..3 */
 volatile int g_map_on; int g_map_dl, g_map_dt, g_map_dw, g_map_dh, g_map_ox, g_map_oy, g_map_gw, g_map_gh, g_map_wl, g_map_wt;
 static HWND g_gamewnd; static uint32_t g_primary; static int g_game_full = 1;
@@ -641,7 +642,9 @@ static void opt_load(void) {
     if (g_opt_filter < 0 || g_opt_filter > 5) g_opt_filter = 0; if (g_opt_aa < 0 || g_opt_aa > 1) g_opt_aa = 0; g_opt_disp = 0;
     g_opt_dx = (int)GetPrivateProfileIntA("OPCOES", "dx11", 0, g_opt_path); g_opt_dxmode = (int)GetPrivateProfileIntA("OPCOES", "dxtela", 0, g_opt_path); g_opt_fx = (int)GetPrivateProfileIntA("OPCOES", "dxefeito", 0, g_opt_path); g_opt_dxaa = (int)GetPrivateProfileIntA("OPCOES", "dxaa", 0, g_opt_path); g_opt_dxsh = (int)GetPrivateProfileIntA("OPCOES", "dxnitidez", 0, g_opt_path); g_opt_dxsc = (int)GetPrivateProfileIntA("OPCOES", "dxescala", 0, g_opt_path); g_opt_res = (int)GetPrivateProfileIntA("OPCOES", "dxres", 0, g_opt_path);
     if (g_opt_res) { char st[32]; GetPrivateProfileStringA("OPCOES", "dxres_estado", "", st, sizeof st, g_opt_path); if (!strcmp(st, "iniciando")) { g_opt_res = 0; WritePrivateProfileStringA("OPCOES", "dxres", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "dxres_estado", "falhou", g_opt_path); fprintf(stderr, "[resolucao] a ultima tentativa com resolucao interna alta nao chegou a mostrar imagem: voltando para o original\n"); } }
-    g_opt_mcam = (int)GetPrivateProfileIntA("OPCOES", "mcam", 0, g_opt_path); g_opt_mcv = (int)GetPrivateProfileIntA("OPCOES", "mcam_vel", 2, g_opt_path); if (g_opt_mcv < 0 || g_opt_mcv > 3) g_opt_mcv = 2; g_opt_mc_ih = (int)GetPrivateProfileIntA("OPCOES", "mcam_ih", 0, g_opt_path) != 0; g_opt_mc_iv = (int)GetPrivateProfileIntA("OPCOES", "mcam_iv", 0, g_opt_path) != 0; g_opt_mc_sw = (int)GetPrivateProfileIntA("OPCOES", "mcam_sw", 0, g_opt_path) != 0; if (g_opt_mcam < 0 || g_opt_mcam > 2) g_opt_mcam = 0;
+    g_opt_mcam = (int)GetPrivateProfileIntA("OPCOES", "mcam", 0, g_opt_path); g_opt_tex = (int)GetPrivateProfileIntA("OPCOES", "texalta", 0, g_opt_path); if (g_opt_tex < 0 || g_opt_tex > 2) g_opt_tex = 0;
+    if (g_opt_tex) { char st[32]; GetPrivateProfileStringA("OPCOES", "tex_estado", "", st, sizeof st, g_opt_path); if (!strcmp(st, "iniciando")) { g_opt_tex = 0; WritePrivateProfileStringA("OPCOES", "texalta", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "tex_estado", "falhou", g_opt_path); fprintf(stderr, "[texturas] a ultima vez com texturas ampliadas nao terminou normalmente: opcao desligada\n"); } }
+    g_opt_mcv = (int)GetPrivateProfileIntA("OPCOES", "mcam_vel", 2, g_opt_path); if (g_opt_mcv < 0 || g_opt_mcv > 3) g_opt_mcv = 2; g_opt_mc_ih = (int)GetPrivateProfileIntA("OPCOES", "mcam_ih", 0, g_opt_path) != 0; g_opt_mc_iv = (int)GetPrivateProfileIntA("OPCOES", "mcam_iv", 0, g_opt_path) != 0; g_opt_mc_sw = (int)GetPrivateProfileIntA("OPCOES", "mcam_sw", 0, g_opt_path) != 0; if (g_opt_mcam < 0 || g_opt_mcam > 2) g_opt_mcam = 0;
     if (g_opt_dxmode < 0 || g_opt_dxmode > 2) g_opt_dxmode = 0; if (g_opt_fx < 0 || g_opt_fx > 5) g_opt_fx = 0; if (g_opt_dxaa < 0) g_opt_dxaa = 0; if (g_opt_dxaa > 1) g_opt_dxaa = 1; if (g_opt_dxsh < 0 || g_opt_dxsh > 2) g_opt_dxsh = 0; if (g_opt_dxsc < 0 || g_opt_dxsc > 2) g_opt_dxsc = 0; g_opt_res = 0; WritePrivateProfileStringA("OPCOES", "dxres", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "dxres_estado", "", g_opt_path);   /* resolucao interna removida do painel (o DirectDraw antigo nao aceitou) */
     if (g_opt_dx) { char st[32]; GetPrivateProfileStringA("OPCOES", "dx11_estado", "", st, sizeof st, g_opt_path);
         if (!strcmp(st, "iniciando")) { g_opt_dx = 0; WritePrivateProfileStringA("OPCOES", "dx11", "0", g_opt_path); WritePrivateProfileStringA("OPCOES", "dx11_estado", "falhou", g_opt_path); fprintf(stderr, "[dx11] a ultima vez com DirectX 11 nao terminou normalmente: desligado de novo (ligue no menu F5 para tentar)\n"); }
@@ -656,13 +659,14 @@ static void opt_save(void) {
     snprintf(b, sizeof b, "%d", g_opt_dx); WritePrivateProfileStringA("OPCOES", "dx11", b, g_opt_path);
     snprintf(b, sizeof b, "%d", g_opt_dxmode); WritePrivateProfileStringA("OPCOES", "dxtela", b, g_opt_path);
     snprintf(b, sizeof b, "%d", g_opt_fx); WritePrivateProfileStringA("OPCOES", "dxefeito", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_dxaa); WritePrivateProfileStringA("OPCOES", "dxaa", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_dxsh); WritePrivateProfileStringA("OPCOES", "dxnitidez", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_dxsc); WritePrivateProfileStringA("OPCOES", "dxescala", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_res); WritePrivateProfileStringA("OPCOES", "dxres", b, g_opt_path);
-    snprintf(b, sizeof b, "%d", g_opt_mcam); WritePrivateProfileStringA("OPCOES", "mcam", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mcv); WritePrivateProfileStringA("OPCOES", "mcam_vel", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_ih); WritePrivateProfileStringA("OPCOES", "mcam_ih", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_iv); WritePrivateProfileStringA("OPCOES", "mcam_iv", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_sw); WritePrivateProfileStringA("OPCOES", "mcam_sw", b, g_opt_path);
+    snprintf(b, sizeof b, "%d", g_opt_mcam); WritePrivateProfileStringA("OPCOES", "mcam", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mcv); WritePrivateProfileStringA("OPCOES", "mcam_vel", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_tex); WritePrivateProfileStringA("OPCOES", "texalta", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_ih); WritePrivateProfileStringA("OPCOES", "mcam_ih", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_iv); WritePrivateProfileStringA("OPCOES", "mcam_iv", b, g_opt_path); snprintf(b, sizeof b, "%d", g_opt_mc_sw); WritePrivateProfileStringA("OPCOES", "mcam_sw", b, g_opt_path);
 }
-static HWND g_note; static HWND g_mw, g_cb[9], g_chk, g_ck2[3];
+static HWND g_note; static HWND g_mw, g_cb[10], g_chk, g_ck2[3];
 static const char *const L_TELA2[] = {"Proporcao original 4:3 (barras pretas)", "Esticada na tela toda", "Pixel perfeito (multiplo inteiro)"};
 static const char *const L_FX[] = {"Nenhum", "Scanlines (linhas de varredura)", "CRT com curvatura de monitor", "CRT com curvatura + scanlines", "CRT plano (sem curvatura)", "CRT plano + scanlines"};
 static const char *const L_MCAM[] = {"Desligada", "Com o botao direito do mouse pressionado", "Sempre durante a corrida"};
 static const char *const L_DXAA[] = {"Desligada", "FXAA leve"};
+static const char *const L_TEX[] = {"Desligado", "2x (mais nitida)", "4x (mais pesada)"};
 static const char *const L_MCV[] = {"Lenta", "Normal", "Rapida", "Muito rapida"};
 static const char *const L_RES[] = {"Original (800x600)", "2x (1600x1200)", "3x (2400x1800)", "4K (2880x2160)", "5x (4000x3000)", "8K (5760x4320) - muito pesado"};
 static const char *const L_DXSH[] = {"Nenhuma", "Leve", "Forte"};
@@ -672,9 +676,9 @@ static const char *const L_AA[] = {"Desligado", "Suavizar bordas (se o driver ac
 static LRESULT CALLBACK opt_wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_COMMAND) {
         int id = LOWORD(w), ev = HIWORD(w);
-        if (ev == CBN_SELCHANGE && id >= 101 && id <= 109) {
-            int sel = (int)SendMessageA(g_cb[id - 101], CB_GETCURSEL, 0, 0);
-            if (sel >= 0) { if (id == 101) g_opt_dxmode = sel; else if (id == 102) g_opt_fx = sel; else if (id == 103) g_opt_dxaa = sel; else if (id == 104) g_opt_filter = sel; else if (id == 105) g_opt_aa = sel; else if (id == 106) g_opt_mcam = sel; else if (id == 107) g_opt_dxsh = sel; else if (id == 108) g_opt_dxsc = sel; else if (id == 109) g_opt_mcv = sel; opt_save(); fprintf(stderr, "[opcoes] mudou: dxtela=%d efeito=%d dxaa=%d nitidez=%d escala=%d resolucao=%d filtro=%d aa=%d\n", g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_dxsh, g_opt_dxsc, g_opt_res, g_opt_filter, g_opt_aa); }
+        if (ev == CBN_SELCHANGE && ((id >= 101 && id <= 109) || id == 130)) {
+            int sel = (int)SendMessageA(g_cb[id == 130 ? 9 : id - 101], CB_GETCURSEL, 0, 0);
+            if (sel >= 0) { if (id == 101) g_opt_dxmode = sel; else if (id == 102) g_opt_fx = sel; else if (id == 103) g_opt_dxaa = sel; else if (id == 104) g_opt_filter = sel; else if (id == 105) g_opt_aa = sel; else if (id == 106) g_opt_mcam = sel; else if (id == 107) g_opt_dxsh = sel; else if (id == 108) g_opt_dxsc = sel; else if (id == 109) g_opt_mcv = sel; else if (id == 130) { g_opt_tex = sel; if (g_note) SetWindowTextA(g_note, "TEXTURAS salvas. Elas so mudam quando o jogo carrega as texturas: feche e abra o jogo (ou saia da corrida e entre de novo)."); } opt_save(); fprintf(stderr, "[opcoes] mudou: dxtela=%d efeito=%d dxaa=%d nitidez=%d escala=%d resolucao=%d filtro=%d aa=%d\n", g_opt_dxmode, g_opt_fx, g_opt_dxaa, g_opt_dxsh, g_opt_dxsc, g_opt_res, g_opt_filter, g_opt_aa); }
         } else if (id == 110) { g_opt_dx = (int)SendMessageA(g_chk, BM_GETCHECK, 0, 0) == BST_CHECKED; opt_save(); WritePrivateProfileStringA("OPCOES", "dx11_estado", "", g_opt_path); fprintf(stderr, "[opcoes] DirectX 11 %s (vale ao abrir o jogo de novo)\n", g_opt_dx ? "ligado" : "desligado"); }
         else if (id >= 111 && id <= 113) { int v = (int)SendMessageA(g_ck2[id - 111], BM_GETCHECK, 0, 0) == BST_CHECKED; if (id == 111) g_opt_mc_ih = v; else if (id == 112) g_opt_mc_iv = v; else g_opt_mc_sw = v; opt_save(); fprintf(stderr, "[opcoes] camera mouse: inverter_h=%d inverter_v=%d trocar_eixos=%d\n", g_opt_mc_ih, g_opt_mc_iv, g_opt_mc_sw); }
         else if (id == 120) { ShowWindow(h, SW_HIDE); g_panel_vis = 0; }
@@ -687,7 +691,7 @@ static LRESULT CALLBACK opt_wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
 static void opt_mk_combo(int k, const char *titulo, const char *const *itens, int n, int sel, int y, HFONT f) {
     int x = (k == 3 || k == 4 || k == 5 || k == 8) ? 474 : 14;   /* coluna da direita: filtros do jogo e camera */
     HWND s = CreateWindowExA(0, "STATIC", titulo, WS_CHILD | WS_VISIBLE, x, y, 420, 18, g_mw, NULL, NULL, NULL); SendMessageA(s, WM_SETFONT, (WPARAM)f, TRUE);
-    g_cb[k] = CreateWindowExA(0, "COMBOBOX", "", WS_CHILD | WS_VISIBLE | WS_VSCROLL | CBS_DROPDOWNLIST, x, y + 20, 420, 200, g_mw, (HMENU)(intptr_t)(101 + k), NULL, NULL);
+    g_cb[k] = CreateWindowExA(0, "COMBOBOX", "", WS_CHILD | WS_VISIBLE | WS_VSCROLL | CBS_DROPDOWNLIST, x, y + 20, 420, 200, g_mw, (HMENU)(intptr_t)(k == 9 ? 130 : 101 + k), NULL, NULL);
     SendMessageA(g_cb[k], WM_SETFONT, (WPARAM)f, TRUE);
     for (int i = 0; i < n; i++) SendMessageA(g_cb[k], CB_ADDSTRING, 0, (LPARAM)itens[i]);
     SendMessageA(g_cb[k], CB_SETCURSEL, (WPARAM)sel, 0);
@@ -711,6 +715,7 @@ static DWORD WINAPI opt_thread(LPVOID unused) {
     opt_mk_combo(6, "Nitidez (so com DirectX 11):", L_DXSH, 3, g_opt_dxsh, 220, f);
     opt_mk_combo(7, "Escala da imagem (so com DirectX 11):", L_DXSC, 3, g_opt_dxsc, 280, f);
     opt_mk_combo(8, "Velocidade da camera pelo mouse:", L_MCV, 4, g_opt_mcv, 340, f);
+    opt_mk_combo(9, "Texturas em alta resolucao (carrega junto com as texturas):", L_TEX, 3, g_opt_tex, 340, f);
     { static const char *const T[3] = {"Camera: inverter esquerda/direita", "Camera: inverter cima/baixo", "Camera: trocar os eixos (se mexer na direcao errada)"};
       for (int k = 0; k < 3; k++) { g_ck2[k] = CreateWindowExA(0, "BUTTON", T[k], WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 474, 222 + 22 * k, 420, 20, g_mw, (HMENU)(intptr_t)(111 + k), NULL, NULL); SendMessageA(g_ck2[k], WM_SETFONT, (WPARAM)f, TRUE); }
       SendMessageA(g_ck2[0], BM_SETCHECK, g_opt_mc_ih ? BST_CHECKED : BST_UNCHECKED, 0); SendMessageA(g_ck2[1], BM_SETCHECK, g_opt_mc_iv ? BST_CHECKED : BST_UNCHECKED, 0); SendMessageA(g_ck2[2], BM_SETCHECK, g_opt_mc_sw ? BST_CHECKED : BST_UNCHECKED, 0); }
@@ -917,7 +922,77 @@ static void dx_pre_blt(uint32_t *args) {   /* Blt: retangulos de destino/origem 
     if ((args[0] == g_dx_surf || (g_dx_zb && args[0] == g_dx_zb)) && args[1] > 0x10000 && !IsBadReadPtr((void *)(uintptr_t)args[1], 16)) { for (int i = 0; i < 4; i++) db[i] = (int32_t)SCL(((int32_t *)(uintptr_t)args[1])[i]); args[1] = (uint32_t)(uintptr_t)db; }
     if (args[2] == g_dx_surf && args[2] && args[3] > 0x10000 && !IsBadReadPtr((void *)(uintptr_t)args[3], 16)) { for (int i = 0; i < 4; i++) sb[i] = (int32_t)SCL(((int32_t *)(uintptr_t)args[3])[i]); args[3] = (uint32_t)(uintptr_t)sb; }
 }
+
+/* ---- texturas ampliadas: a textura e criada com k vezes o tamanho; o jogo escreve a imagem original num buffer intermediario no Lock e, no Unlock, ela e ampliada (bicubica, com tratamento da chave de cor) para a textura real ---- */
+typedef struct { uint32_t surf; int w0, h0, k; uint32_t mk[4]; uint32_t key; int haskey; uint8_t *shadow; uint32_t rptr, rpitch; } TX;
+static TX g_tx[4096]; static int g_ntx; static struct { int valid, w0, h0, k; uint32_t mk[4]; } g_txp;
+static TX *tx_find(uint32_t s) { if (!s) return NULL; for (int i = 0; i < g_ntx; i++) if (g_tx[i].surf == s) return &g_tx[i]; return NULL; }
+static void tx_forget(uint32_t s) { for (int i = 0; i < g_ntx; i++) if (g_tx[i].surf == s) { free(g_tx[i].shadow); g_tx[i] = g_tx[--g_ntx]; return; } }
+static void tx_upscale(const TX *t, const uint8_t *src, uint8_t *dst, uint32_t dpitch, const uint32_t *mk) {
+    int w0 = t->w0, h0 = t->h0, k = t->k, W = w0 * k, H = h0 * k; int sh[4], mx[4]; uint32_t lowbit = 0;
+    for (int c = 0; c < 4; c++) { uint32_t m = mk[c]; sh[c] = 0; mx[c] = 0; if (m) { while (!((m >> sh[c]) & 1)) sh[c]++; mx[c] = (int)(m >> sh[c]); if (!lowbit) lowbit = 1u << sh[c]; } }
+    float *f = (float *)malloc((size_t)w0 * h0 * 4 * sizeof(float)); if (!f) return;
+    for (int i = 0; i < w0 * h0; i++) { uint32_t p = ((const uint16_t *)src)[i]; for (int c = 0; c < 4; c++) f[i * 4 + c] = mx[c] ? (float)((p & mk[c]) >> sh[c]) / (float)mx[c] : 1.0f; }
+    int *ix = (int *)malloc(sizeof(int) * 4 * (size_t)(W > H ? W : H)); float *wt = (float *)malloc(sizeof(float) * 4 * (size_t)(W > H ? W : H)); if (!ix || !wt) { free(f); free(ix); free(wt); return; }
+    /* pesos Catmull-Rom por coluna (X) e por linha (Y), com repeticao nas bordas */
+    int *iy = (int *)malloc(sizeof(int) * 4 * (size_t)H); float *wy = (float *)malloc(sizeof(float) * 4 * (size_t)H); if (!iy || !wy) { free(f); free(ix); free(wt); free(iy); free(wy); return; }
+    for (int pass = 0; pass < 2; pass++) { int N = pass ? H : W, n0 = pass ? h0 : w0; int *I = pass ? iy : ix; float *Wt = pass ? wy : wt;
+        for (int X = 0; X < N; X++) { float s = ((float)X + 0.5f) / (float)k - 0.5f; int b = (int)floorf(s); float u = s - (float)b; float u2 = u * u, u3 = u2 * u;
+            Wt[X * 4] = -0.5f * u3 + u2 - 0.5f * u; Wt[X * 4 + 1] = 1.5f * u3 - 2.5f * u2 + 1.0f; Wt[X * 4 + 2] = -1.5f * u3 + 2.0f * u2 + 0.5f * u; Wt[X * 4 + 3] = 0.5f * u3 - 0.5f * u2;
+            for (int j = 0; j < 4; j++) { int q = (b - 1 + j) % n0; if (q < 0) q += n0; I[X * 4 + j] = q; } } }
+    for (int Y = 0; Y < H; Y++) { uint16_t *row = (uint16_t *)(dst + (size_t)Y * dpitch);
+        for (int X = 0; X < W; X++) {
+            int cx = (X / k), cy = (Y / k); uint16_t raw = ((const uint16_t *)src)[cy * w0 + cx]; int nearest = 0;
+            if (t->haskey) { int xa = ix[X * 4 + 1], xb = ix[X * 4 + 2], ya = iy[Y * 4 + 1], yb = iy[Y * 4 + 2];
+                if (((const uint16_t *)src)[ya * w0 + xa] == (uint16_t)t->key || ((const uint16_t *)src)[ya * w0 + xb] == (uint16_t)t->key || ((const uint16_t *)src)[yb * w0 + xa] == (uint16_t)t->key || ((const uint16_t *)src)[yb * w0 + xb] == (uint16_t)t->key) nearest = 1; }
+            if (nearest) { row[X] = raw; continue; }
+            float acc[4] = {0, 0, 0, 0};
+            for (int j = 0; j < 4; j++) { float wyj = wy[Y * 4 + j]; const float *fr = f + (size_t)iy[Y * 4 + j] * w0 * 4; for (int i = 0; i < 4; i++) { float wv = wyj * wt[X * 4 + i]; const float *px = fr + ix[X * 4 + i] * 4; acc[0] += wv * px[0]; acc[1] += wv * px[1]; acc[2] += wv * px[2]; acc[3] += wv * px[3]; } }
+            uint32_t o = 0; for (int c = 0; c < 4; c++) if (mx[c]) { float v = acc[c]; if (v < 0) v = 0; if (v > 1) v = 1; o |= ((uint32_t)(v * (float)mx[c] + 0.5f) << sh[c]) & mk[c]; }
+            if (t->haskey && (uint16_t)o == (uint16_t)t->key) o ^= lowbit;
+            row[X] = (uint16_t)o; } }
+    free(f); free(ix); free(wt); free(iy); free(wy);
+}
+static int tx_pre(const FnC *fc, uint32_t *args, uint32_t *r, uint32_t *popped) {
+    if (!fc || fc->d3d) return 0;
+    if (fc->idx == 6 && g_opt_tex && is_dd(args[0]) && args[1] > 0x10000 && !IsBadReadPtr((void *)(uintptr_t)args[1], 112)) {   /* CreateSurface de textura 16 bits */
+        uint32_t d = args[1], fl = M32(d + 4), caps = M32(d + 104); g_txp.valid = 0;
+        if ((caps & 0x1000) && !(caps & (0x200 | 0x20000 | 0x4)) && (fl & 6) == 6 && (fl & 0x1000) && !(fl & 0x20000) && M32(d + 84) == 16 && M32(d + 88) && M32(d + 92)) {
+            int k = g_opt_tex == 1 ? 2 : 4, w0 = (int)M32(d + 12), h0 = (int)M32(d + 8);
+            if (w0 >= 4 && h0 >= 4 && (w0 > h0 ? w0 : h0) * k <= 1024) { g_txp.valid = 1; g_txp.w0 = w0; g_txp.h0 = h0; g_txp.k = k; for (int c = 0; c < 4; c++) g_txp.mk[c] = M32(d + 88 + 4 * c); M32(d + 12) = (uint32_t)(w0 * k); M32(d + 8) = (uint32_t)(h0 * k); } }
+        return 0;
+    }
+    if (g_ntx == 0) return 0;
+    if (fc->idx == 29 && args[2] > 0x10000 && !IsBadReadPtr((void *)(uintptr_t)args[2], 8)) { TX *t = tx_find(args[0]); if (t && (args[1] & 8)) { t->key = M32(args[2]); t->haskey = 1; } return 0; }
+    if (fc->idx == 25 && args[2] > 0x10000 && !IsBadReadPtr((void *)(uintptr_t)args[2], 124)) {   /* Lock: o jogo recebe um buffer do tamanho original */
+        TX *t = tx_find(args[0]); if (!t) return 0;
+        uint32_t rr = com_call(args[0], 25, args[1], args[2], args[3], args[4]); *r = rr; *popped = 20; if (rr != 0) return 1;
+        uint32_t d = args[2]; t->rptr = M32(d + 36); t->rpitch = M32(d + 16);
+        if (!t->shadow) t->shadow = (uint8_t *)calloc((size_t)t->w0 * t->h0, 2);
+        if (!t->shadow || !t->rptr) { M32(d + 8) = (uint32_t)(t->h0 * t->k); return 1; }
+        M32(d + 36) = (uint32_t)(uintptr_t)t->shadow; M32(d + 16) = (uint32_t)(t->w0 * 2); M32(d + 8) = (uint32_t)t->h0; M32(d + 12) = (uint32_t)t->w0;
+        return 1;
+    }
+    if (fc->idx == 32) {   /* Unlock: amplia o buffer do jogo para a textura real */
+        TX *t = tx_find(args[0]); if (!t || !t->shadow || !t->rptr) return 0;
+        tx_upscale(t, t->shadow, (uint8_t *)(uintptr_t)t->rptr, t->rpitch, t->mk);
+        t->rptr = 0;
+        *r = com_call(args[0], 32, args[1], 0, 0, 0); *popped = 8;
+        { static int nn; if (nn++ < 3) fprintf(stderr, "[texturas] textura %dx%d ampliada %dx para %dx%d\\n", t->w0, t->h0, t->k, t->w0 * t->k, t->h0 * t->k); }
+        return 1;
+    }
+    return 0;
+}
+static void tx_post(const FnC *fc, const uint32_t *args, uint32_t r) {
+    if (!fc || fc->d3d || fc->idx != 6 || !g_txp.valid) return;
+    g_txp.valid = 0; uint32_t d = args[1];
+    if (r != 0) { M32(d + 12) = (uint32_t)g_txp.w0; M32(d + 8) = (uint32_t)g_txp.h0; return; }
+    uint32_t o = M32(args[2]); if (o < 0x10000 || g_ntx >= 4096) return;
+    TX *t = &g_tx[g_ntx++]; memset(t, 0, sizeof *t); t->surf = o; t->w0 = g_txp.w0; t->h0 = g_txp.h0; t->k = g_txp.k; memcpy(t->mk, g_txp.mk, sizeof t->mk);
+    static int first; if (!first) { first = 1; WritePrivateProfileStringA("OPCOES", "tex_estado", "iniciando", g_opt_path); fprintf(stderr, "[texturas] ampliacao ativa (%dx)\\n", g_txp.k); }
+}
 static int dx_pre(const FnC *fc, uint32_t *args, uint32_t *r, uint32_t *popped) {
+    if (tx_pre(fc, args, r, popped)) return 1;
     if (fc && fc->d3d) { dx_pre_d3d(fc, args); return 0; }
     if (!fc) return 0;
     if (fc->idx == 20 && is_dd(args[0]) && args[1] > 0x10000 && IsWindow((HWND)(uintptr_t)args[1])) {            /* SetCooperativeLevel */
@@ -1006,6 +1081,7 @@ static int dx_soft_blt(const uint32_t *args) {
     return ok;
 }
 static uint32_t dx_post(const FnC *fc, const uint32_t *args, uint32_t r) {
+    tx_post(fc, args, r);
     if (!g_dx_on || !fc || fc->d3d) return r;
     if (fc->idx == 6 && is_dd(args[0]) && r == 0 && args[1] > 0x10000 && args[2] > 0x10000 && !IsBadReadPtr((void *)(uintptr_t)args[1], 112) && (M32(args[1] + 104) & 0x20000)) g_dx_zb = M32(args[2]);
     if (g_dx_prim_pending && fc->idx == 6 && is_dd(args[0])) {
@@ -1224,7 +1300,7 @@ static void host_generic(uint32_t fn, const char *nm) {
     if (fc && !fc->d3d && fc->idx == 5) blt_stat(args, prof_now() - t0);
     if (fc && !fc->d3d && fc->idx == 0 && r == 0 && args[2] > 0x10000 && is_tex_iid(args[1])) { uint32_t t = M32(args[2]); if (t && g_nt2s < 2048) { g_t2s[g_nt2s][0] = t; g_t2s[g_nt2s][1] = args[0]; g_nt2s++; } }
     if (fc && !fc->d3d && fc->idx == 6 && r == 0 && args[1] > 0x10000 && args[2] > 0x10000 && !IsBadReadPtr((void *)(uintptr_t)args[1], 112) && (M32(args[1] + 4) & 1) && (M32(args[1] + 104) & 0x200)) g_primary = M32(args[2]);
-    if (fc && idx_is_release(fc) && r == 0) ck_forget(args[0]);
+    if (fc && idx_is_release(fc) && r == 0) { ck_forget(args[0]); tx_forget(args[0]); }
     prof_add(fn, nm, t0, args[0]);
     esp.u32 = sp0; eax.u32 = r;
     if (g_trace) { fprintf(stderr, "[host] %s@0x%x(0x%x,0x%x,0x%x,0x%x) = 0x%x (pop %u)\n", nm, fn, args[0], args[1], args[2], args[3], r, popped); }
@@ -1359,7 +1435,7 @@ static LONG WINAPI crash_filter(EXCEPTION_POINTERS *ep) {
     fprintf(stderr, "\n"); fflush(stderr);
     return EXCEPTION_EXECUTE_HANDLER;
 }
-static void at_exit_msg(void) { if (g_dx_on) { WritePrivateProfileStringA("OPCOES", "dx11_estado", "ok", g_opt_path); dx11_shutdown(); } if (g_api) api_summary(); fprintf(stderr, "[exit] processo encerrando normalmente (exit/ExitProcess)\n"); fflush(stderr); }
+static void at_exit_msg(void) { if (g_opt_tex) WritePrivateProfileStringA("OPCOES", "tex_estado", "ok", g_opt_path); if (g_dx_on) { WritePrivateProfileStringA("OPCOES", "dx11_estado", "ok", g_opt_path); dx11_shutdown(); } if (g_api) api_summary(); fprintf(stderr, "[exit] processo encerrando normalmente (exit/ExitProcess)\n"); fflush(stderr); }
 #endif
 
 /* ---------------------------------------------------------------- main */
@@ -1425,7 +1501,7 @@ int main(int argc, char **argv) {
     if (!getenv("HT_CHILD")) return parent_launch(argc, argv);
 #endif
 #if defined(_WIN32) && defined(__i386__)
-    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v55g iniciado\n"); fflush(stderr);
+    SetUnhandledExceptionFilter(crash_filter); atexit(at_exit_msg); timeBeginPeriod(1); fprintf(stderr, "[recomp] v56 iniciado\n"); fflush(stderr);
 #endif
 #if defined(_WIN32) && defined(__i386__)
     opt_init();
