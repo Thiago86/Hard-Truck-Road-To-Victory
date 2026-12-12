@@ -156,3 +156,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v55c
 - Log mostra a opcao de resolucao interna (na troca e na criacao da tela 3D).
+
+## v55d
+- Painel F5 avisa que a resolucao interna so vale ao criar a tela da corrida.
