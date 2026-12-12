@@ -144,3 +144,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 
 ## v53
 - Menus, letras e HUD ficam acima dos filtros: o programa guarda a cena 3D antes dos desenhos 2D e so ela recebe CRT/scanlines/FXAA; o resto do quadro e mostrado sem filtro (runtime/dx11.c: dx11_frame2). F1-F4/ESC nao ligam/desligam mais o filtro. Se a cena ainda desenhar depois dos 2D, o filtro vale no quadro todo (log: [efeitos] menus e letras acima dos filtros).
+
+## v54
+- CRT plano: sem escurecimento de cantos (o escurecimento so existe nos modos com curvatura, e limitado a 55% de brilho).

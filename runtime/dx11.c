@@ -36,7 +36,7 @@ static const char *k_hlsl =
 "    float3 B = A * 0.5 + 0.25 * (S(c + d * -0.5) + S(c + d * 0.5));\n"
 "    float lb = dot(B, K); col = (lb < lmin || lb > lmax) ? A : B; }\n"
 "  if (scan) { float s = sin(c.y * p.y * 6.2831853 - 1.5707963) * 0.5 + 0.5; col *= 0.62 + 0.38 * s; col *= 1.12; }\n"
-"  if (crt) { int m = (int)fmod(i.pos.x, 3.0); float3 mk = float3(m == 0 ? 1.0 : 0.72, m == 1 ? 1.0 : 0.72, m == 2 ? 1.0 : 0.72); col *= lerp(float3(1, 1, 1), mk, 0.6); col *= 1.0 - 0.28 * r2 * r2; col *= 1.1; }\n"
+"  if (crt) { int m = (int)fmod(i.pos.x, 3.0); float3 mk = float3(m == 0 ? 1.0 : 0.72, m == 1 ? 1.0 : 0.72, m == 2 ? 1.0 : 0.72); col *= lerp(float3(1, 1, 1), mk, 0.6); if (curve) col *= max(0.55, 1.0 - 0.28 * r2 * r2); col *= 1.1; }\n"
 "  return float4(saturate(col), 1); }\n";
 
 typedef HRESULT (WINAPI *PFN_CD)(IDXGIAdapter *, D3D_DRIVER_TYPE, HMODULE, UINT, const D3D_FEATURE_LEVEL *, UINT, UINT, const DXGI_SWAP_CHAIN_DESC *, IDXGISwapChain **, ID3D11Device **, D3D_FEATURE_LEVEL *, ID3D11DeviceContext **);
