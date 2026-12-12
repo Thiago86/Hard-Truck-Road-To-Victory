@@ -11,6 +11,7 @@
 static const char *k_hlsl =
 "cbuffer C : register(b0) { float4 p; };\n"      /* p.x=largura do jogo p.y=altura do jogo p.z=efeito p.w=suavizacao */
 "Texture2D tx : register(t0);\n"
+"Texture2D tx2 : register(t1);\n"
 "SamplerState sm : register(s0);\n"
 "struct VO { float4 pos : SV_Position; float2 uv : TEXCOORD0; };\n"
 "VO vs_main(uint id : SV_VertexID) {\n"
@@ -18,7 +19,8 @@ static const char *k_hlsl =
 "  o.uv = t; o.pos = float4(t * float2(2, -2) + float2(-1, 1), 0, 1); return o; }\n"
 "float3 S(float2 u) { return tx.SampleLevel(sm, u, 0).rgb; }\n"
 "float4 ps_main(VO i) : SV_Target {\n"
-"  int fx = (int)(p.z + 0.5); int aa = (int)(p.w + 0.5); float2 c = i.uv; float2 cc = c * 2.0 - 1.0; float r2 = dot(cc, cc);\n"
+"  int fx = (int)(p.z + 0.5); int pw = (int)(p.w + 0.5); int aa = pw & 1; int ovl = (pw >> 1) & 1; float2 c = i.uv; float2 cc = c * 2.0 - 1.0; float r2 = dot(cc, cc);\n"
+"  if (ovl > 0) { float4 fo = tx2.Load(int3(int2(i.uv * p.xy), 0)); if (fo.a < 0.5) return float4(fo.rgb, 1); }\n"
 "  bool crt = (fx >= 2 && fx <= 5); bool curve = (fx == 2 || fx == 3); bool scan = (fx == 1 || fx == 3 || fx == 5);\n"
 "  if (curve) { cc *= 1.0 + 0.045 * r2; c = cc * 0.5 + 0.5; if (c.x < 0 || c.x > 1 || c.y < 0 || c.y > 1) return float4(0, 0, 0, 1); }\n"
 "  float3 col = S(c);\n"
@@ -42,7 +44,7 @@ typedef HRESULT (WINAPI *PFN_COMPILE)(const void *, SIZE_T, const char *, const 
 
 static ID3D11Device *g_dev; static ID3D11DeviceContext *g_ctx; static IDXGISwapChain *g_sc; static ID3D11RenderTargetView *g_rtv;
 static ID3D11VertexShader *g_vs; static ID3D11PixelShader *g_ps; static ID3D11Buffer *g_cb; static ID3D11SamplerState *g_sl, *g_sp;
-static ID3D11Texture2D *g_tex; static ID3D11ShaderResourceView *g_srv; static int g_tw, g_th, g_bw, g_bh; static HWND g_hw; static int g_ok;
+static ID3D11Texture2D *g_tex, *g_tex2; static ID3D11ShaderResourceView *g_srv, *g_srv2; static int g_tw2, g_th2; static int g_tw, g_th, g_bw, g_bh; static HWND g_hw; static int g_ok;
 
 static const GUID k_iid_tex2d = {0x6f15aaf2, 0xd208, 0x4e89, {0x9a, 0xb4, 0x48, 0x95, 0x35, 0xd3, 0x4f, 0x9c}};
 
@@ -88,6 +90,15 @@ int dx11_init(void *hwnd) {
     g_ok = 1; return 1;
 }
 
+static int ensure_tex2(int w, int h) {
+    if (g_tex2 && g_tw2 == w && g_th2 == h) return 1;
+    rel(g_srv2); g_srv2 = NULL; rel(g_tex2); g_tex2 = NULL;
+    D3D11_TEXTURE2D_DESC td; memset(&td, 0, sizeof td); td.Width = (UINT)w; td.Height = (UINT)h; td.MipLevels = 1; td.ArraySize = 1; td.Format = DXGI_FORMAT_B8G8R8A8_UNORM; td.SampleDesc.Count = 1;
+    td.Usage = D3D11_USAGE_DYNAMIC; td.BindFlags = D3D11_BIND_SHADER_RESOURCE; td.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+    if (FAILED(ID3D11Device_CreateTexture2D(g_dev, &td, NULL, &g_tex2))) return 0;
+    if (FAILED(ID3D11Device_CreateShaderResourceView(g_dev, (ID3D11Resource *)g_tex2, NULL, &g_srv2))) return 0;
+    g_tw2 = w; g_th2 = h; return 1;
+}
 static int ensure_tex(int w, int h) {
     if (g_tex && g_tw == w && g_th == h) return 1;
     rel(g_srv); g_srv = NULL; rel(g_tex); g_tex = NULL;
@@ -98,7 +109,7 @@ static int ensure_tex(int w, int h) {
     g_tw = w; g_th = h; return 1;
 }
 
-int dx11_frame(const unsigned *bgra, int w, int h, int mode, int fxaa, int sync, int *rx, int *ry, int *rw, int *rh) {
+static int frame_impl(const unsigned *bgra, const unsigned *ov, int w, int h, int mode, int fxaa, int sync, int *rx, int *ry, int *rw, int *rh) {
     if (!g_ok || w <= 0 || h <= 0) return 0;
     int fx = fxaa & 255, aa = (fxaa >> 8) & 255;
     RECT rc; GetClientRect(g_hw, &rc); int cw = rc.right - rc.left, ch = rc.bottom - rc.top; if (cw <= 0 || ch <= 0) return 0;
@@ -107,11 +118,13 @@ int dx11_frame(const unsigned *bgra, int w, int h, int mode, int fxaa, int sync,
         if (FAILED(IDXGISwapChain_ResizeBuffers(g_sc, 0, 0, 0, DXGI_FORMAT_UNKNOWN, 0)) || !make_rtv()) return 0;
     }
     if (!ensure_tex(w, h)) return 0;
+    if (ov && !ensure_tex2(w, h)) ov = NULL;
     D3D11_MAPPED_SUBRESOURCE ms;
     if (FAILED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)g_tex, 0, D3D11_MAP_WRITE_DISCARD, 0, &ms))) return 0;
     for (int y = 0; y < h; y++) memcpy((char *)ms.pData + (size_t)y * ms.RowPitch, bgra + (size_t)y * w, (size_t)w * 4);
     ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)g_tex, 0);
-    if (SUCCEEDED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)g_cb, 0, D3D11_MAP_WRITE_DISCARD, 0, &ms))) { float *f = (float *)ms.pData; f[0] = (float)w; f[1] = (float)h; f[2] = (float)fx; f[3] = (float)aa; ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)g_cb, 0); }
+    if (ov) { if (SUCCEEDED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)g_tex2, 0, D3D11_MAP_WRITE_DISCARD, 0, &ms))) { for (int y = 0; y < h; y++) memcpy((char *)ms.pData + (size_t)y * ms.RowPitch, ov + (size_t)y * w, (size_t)w * 4); ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)g_tex2, 0); } else ov = NULL; }
+    if (SUCCEEDED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)g_cb, 0, D3D11_MAP_WRITE_DISCARD, 0, &ms))) { float *f = (float *)ms.pData; f[0] = (float)w; f[1] = (float)h; f[2] = (float)fx; f[3] = (float)(aa + (ov ? 2 : 0)); ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)g_cb, 0); }
     double sx = (double)cw / w, sy = (double)ch / h, s = sx < sy ? sx : sy; int dw, dh;
     if (mode == 1) { dw = cw; dh = ch; }
     else { if (mode == 2) { s = floor(s); if (s < 1) s = 1; } dw = (int)(w * s + 0.5); dh = (int)(h * s + 0.5); }
@@ -126,7 +139,7 @@ int dx11_frame(const unsigned *bgra, int w, int h, int mode, int fxaa, int sync,
     ID3D11DeviceContext_VSSetShader(g_ctx, g_vs, NULL, 0);
     ID3D11DeviceContext_PSSetShader(g_ctx, g_ps, NULL, 0);
     ID3D11DeviceContext_PSSetConstantBuffers(g_ctx, 0, 1, &g_cb);
-    ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 1, &g_srv);
+    { ID3D11ShaderResourceView *sv[2]; sv[0] = g_srv; sv[1] = ov ? g_srv2 : NULL; ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 2, sv); }
     { ID3D11SamplerState *smp = (!aa && (mode == 2 || (dw == w && dh == h))) ? g_sp : g_sl; ID3D11DeviceContext_PSSetSamplers(g_ctx, 0, 1, &smp); }
     ID3D11DeviceContext_Draw(g_ctx, 3, 0);
     IDXGISwapChain_Present(g_sc, sync ? 1 : 0, 0);
@@ -134,4 +147,7 @@ int dx11_frame(const unsigned *bgra, int w, int h, int mode, int fxaa, int sync,
     return 1;
 }
 
-void dx11_shutdown(void) { rel(g_srv); rel(g_tex); rel(g_cb); rel(g_sl); rel(g_sp); rel(g_ps); rel(g_vs); rel(g_rtv); rel(g_sc); rel(g_ctx); rel(g_dev); g_ok = 0; }
+int dx11_frame(const unsigned *bgra, int w, int h, int mode, int fxaa, int sync, int *rx, int *ry, int *rw, int *rh) { return frame_impl(bgra, NULL, w, h, mode, fxaa, sync, rx, ry, rw, rh); }
+/* final = quadro completo (cena + menus/HUD, com alfa 0 onde o pixel difere da cena); cena = so a cena 3D. Os filtros so atingem a cena. */
+int dx11_frame2(const unsigned *final_, const unsigned *cena, int w, int h, int mode, int fxaa, int sync, int *rx, int *ry, int *rw, int *rh) { return frame_impl(cena, final_, w, h, mode, fxaa, sync, rx, ry, rw, rh); }
+void dx11_shutdown(void) { rel(g_srv2); rel(g_tex2); rel(g_srv); rel(g_tex); rel(g_cb); rel(g_sl); rel(g_sp); rel(g_ps); rel(g_vs); rel(g_rtv); rel(g_sc); rel(g_ctx); rel(g_dev); g_ok = 0; }

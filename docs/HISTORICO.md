@@ -141,3 +141,6 @@ sem proxies. O `build_and_run.bat` testa se o seu gcc suporta `-m32`; se nao, el
 ## v52
 - F4 nao conta mais como menu (so F1, F2, F3 e ESC desligam os filtros). Os filtros e a escala so valem em quadros com a cena 3D da corrida (>= 40 desenhos 3D por quadro); menus ficam sem efeitos.
 - Camera pelo mouse refeita: envia as teclas Del/PgDn (horizontal) e Home/End (vertical) de verdade (SendInput), com velocidade proporcional ao movimento do mouse.
+
+## v53
+- Menus, letras e HUD ficam acima dos filtros: o programa guarda a cena 3D antes dos desenhos 2D e so ela recebe CRT/scanlines/FXAA; o resto do quadro e mostrado sem filtro (runtime/dx11.c: dx11_frame2). F1-F4/ESC nao ligam/desligam mais o filtro. Se a cena ainda desenhar depois dos 2D, o filtro vale no quadro todo (log: [efeitos] menus e letras acima dos filtros).

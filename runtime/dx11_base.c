@@ -122,3 +122,5 @@ int dx11_frame(const unsigned *bgra, int w, int h, int mode, int fx, int sync, i
 }
 
 void dx11_shutdown(void) { rel(g_srv); rel(g_tex); rel(g_cb); rel(g_sl); rel(g_sp); rel(g_ps); rel(g_vs); rel(g_rtv); rel(g_sc); rel(g_ctx); rel(g_dev); g_ok = 0; }
+
+int dx11_frame2(const unsigned *f, const unsigned *c, int w, int h, int mode, int fx, int sync, int *rx, int *ry, int *rw, int *rh) { (void)c; return dx11_frame(f, w, h, mode, fx, sync, rx, ry, rw, rh); }
